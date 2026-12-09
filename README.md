@@ -43,10 +43,11 @@ by keyword. It has no test or recorded run in this repo yet.
   second can fall between two frames.
 - **The saving depends on the footage.** A local motion filter drops frames
   where nothing changed before anything is sent. On the 30-second test pattern
-  the app analyses on first start it sends 8 of 30 sampled frames, which is
-  what the dashboard shows (`python scripts/measure_filter.py` prints it). The
-  20-second self-check clip sends 8 of 20 (`python -m backend.pipeline`).
-  Neither command needs a key. The table for four downloaded clips is
+  the app analyses on first start it sends 8 of 30 sampled frames
+  (`python scripts/measure_filter.py` prints it). The 20-second self-check
+  clip sends 8 of 20 (`python -m backend.pipeline`). Neither command needs a
+  key. Run them with the virtualenv that `run.sh` creates
+  (`source .venv/bin/activate`). The table for four downloaded clips is
   [further down](#measured-on-four-sample-clips).
 - **The test set is small and synthetic.** Every clip measured in this repo is
   synthetic and 30 seconds or shorter. Nothing here measures how often the
@@ -87,8 +88,9 @@ a README.
 
 Four scenarios from NVIDIA's SDG-Warehouse dataset, 1920×1080 at 30 fps, all
 synthetic (rendered in Isaac Sim). `python scripts/fetch_sample.py --all`
-downloads them and `python scripts/measure_filter.py` prints this table, with
-no key and no API call. The counts are for the clips as I fetched them on
+downloads them (network, no account). After that
+`python scripts/measure_filter.py` prints this table offline, with no key. The
+counts are for the clips as I fetched them on
 1 Aug 2026. The fetch script takes the smallest shard listed at the time, so a
 later download can return different clips and different counts.
 
