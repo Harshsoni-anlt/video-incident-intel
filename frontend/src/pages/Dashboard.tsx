@@ -62,8 +62,7 @@ export default function Dashboard({
             </div>
             <p className="text-xs mt-3 max-w-md mx-auto leading-relaxed" style={{ color: "var(--ink-muted)" }}>
               Sampling frames, filtering out everything that didn't change, and asking the
-              vision model about what's left. This is a real analysis, not a fixture — about
-              ten seconds.
+              vision model about what's left. This is a live analysis, not a fixture.
             </p>
           </div>
         ) : (
@@ -108,7 +107,7 @@ export default function Dashboard({
         <Stat
           label="API calls"
           value={compact(stats.api_calls)}
-          hint={`${compact(stats.tokens)} tokens billed to the free tier`}
+          hint={`${compact(stats.tokens)} tokens used`}
         />
         <Stat
           label="Analysis time"

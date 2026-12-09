@@ -22,12 +22,12 @@ const CAPABILITIES = [
   },
   {
     title: "Every answer cites its frame",
-    body: "The model writes the sentence; the evidence is a real frame with a real timestamp. Click it and the player jumps there.",
+    body: "The model writes the sentence; the evidence is the frame it read, with its timestamp. Click it and the player jumps there.",
     icon: "M4 5h16v14H4zm5 3.5v7l6-3.5z",
   },
   {
     title: "Incidents open themselves",
-    body: "A check that trips with enough confidence files an incident with the clip attached. Consecutive frames merge into one event.",
+    body: "A check that trips with enough confidence files an incident with the frame attached. Consecutive frames merge into one event.",
     icon: "M12 2 1 21h22zm0 4.5L18.5 19h-13zM11 10h2v5h-2zm0 6h2v2h-2z",
   },
   {
@@ -36,17 +36,17 @@ const CAPABILITIES = [
     icon: "M5 20h14v-2H5zM12 4 6.5 9.5 7.9 10.9 11 7.8V16h2V7.8l3.1 3.1 1.4-1.4z",
   },
   {
-    title: "Runs on a laptop, free",
-    body: "No GPU, no vector database, no monthly bill. Free-tier vision API, or fully offline with a local model.",
+    title: "Runs on a laptop",
+    body: "No GPU and no vector database. It needs a Gemini API key and was built against the free tier. The code can also call a local Ollama model, a path with no test or recorded run yet.",
     icon: "M4 6h16v10H4zm-2 12h20v2H2zM6 8v6h12V8z",
   },
 ];
 
 const PIPELINE = [
   { n: "1,080,000", label: "frames in ten hours", note: "30 fps, one camera", tone: "muted" },
-  { n: "36,000", label: "sampling at 1 fps", note: "−96.5%, on any footage", tone: "muted" },
-  { n: "~12,000", label: "motion filter", note: "−66% measured, 10–88% by clip", tone: "accent" },
-  { n: "~1,000", label: "vision requests", note: "12 frames packed per call", tone: "accent" },
+  { n: "36,000", label: "sampling at 1 fps", note: "1 frame in 30 kept, at 30 fps", tone: "muted" },
+  { n: "400 max", label: "motion filter, then a cap", note: "filter share depends on the footage; the cap is 400 frames a video", tone: "accent" },
+  { n: "34 max", label: "vision requests", note: "400 frames ÷ 12 per call, rounded up, before any retries", tone: "accent" },
 ];
 
 const QUESTIONS = [
@@ -169,7 +169,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
               style={{ borderColor: "var(--border)", color: "var(--ink-2)" }}
             >
               <span className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--good)" }} />
-              Runs on a laptop · free tier · no GPU
+              Runs on a laptop · Gemini API key · no GPU
             </span>
 
             <h1 className="mt-5 text-[2.6rem] sm:text-6xl font-semibold leading-[1.04] tracking-[-0.03em]">
@@ -216,7 +216,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
                 Open the app →
               </button>
               <span className="text-xs" style={{ color: "var(--ink-muted)" }}>
-                A demo is already analysed and waiting
+                With a key set, one clip is analysed on first start
               </span>
             </div>
           </div>
@@ -239,12 +239,12 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
       <section className="max-w-6xl mx-auto px-6 sm:px-8 py-16">
         <Reveal>
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
-            Ten hours of footage is a million frames.
+            Ten hours of 30 fps footage is a million frames.
           </h2>
           <p className="mt-3 max-w-2xl leading-relaxed" style={{ color: "var(--ink-2)" }}>
-            Sending them all to a vision model is impossible on a free tier and pointless besides —
-            an aisle at 3am is the same frame ten thousand times. So the engineering is all in
-            deciding what <em>not</em> to send.
+            Sending them all to a vision model would take 90,000 requests at 12 frames each, and
+            most of it would be wasted: a quiet aisle at 3am is the same frame over and over. So
+            the engineering is all in deciding what <em>not</em> to send.
           </p>
         </Reveal>
 
@@ -285,13 +285,15 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
 
         <Reveal delay={200}>
           <p className="mt-5 text-xs max-w-2xl leading-relaxed" style={{ color: "var(--ink-muted)" }}>
-            Two different reductions, and it matters which is which. Sampling is arithmetic — it
-            removes 96.5% of frames on any footage, guaranteed. The motion filter is a judgement
-            about your specific video: measured across four real warehouse clips it removed a
-            further 66%, but the spread was 10% on ten seconds of continuous action to 88% on a
-            mostly-undisturbed aisle. Real overnight CCTV looks much more like the second.
-            The dashboard shows what your own runs cost against what they would have cost with
-            the filter off, so you never have to take that on trust.
+            The four cards are arithmetic for a hypothetical ten-hour video at the default settings,
+            not a measured run. What has been measured is four synthetic sample clips (rendered in
+            simulation, 30 fps): sampling at 1 fps kept 50 of 1,446 frames (96.5% dropped), and the
+            motion filter at its default threshold of 0.02 sent 17 of those 50 (66% dropped).
+            Sampling follows from the two frame rates, so a 15 fps clip loses less. The filter
+            depends on the video: it dropped 10% on ten seconds of continuous action and 88% on a
+            mostly undisturbed aisle. Nothing longer than 30 seconds, and nothing filmed by a real
+            camera, has been measured; see the README for the table. The dashboard shows the
+            requests your own runs made against what they would have made with the filter off.
           </p>
         </Reveal>
       </section>
@@ -407,8 +409,8 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
                 Point it at your own footage.
               </h2>
               <p className="mt-3 max-w-xl mx-auto leading-relaxed" style={{ color: "var(--ink-2)" }}>
-                A demo clip is already analysed and waiting. When you want to try it properly, drag
-                in your own video and write your own checks.
+                With a key set, one clip is analysed on first start. When you want to try it
+                properly, drag in your own video and write your own checks.
               </p>
               <button
                 onClick={onLaunch}
@@ -484,7 +486,7 @@ function MockPanel() {
           style={{ background: "rgba(10,10,12,.78)", color: "#fff" }}
         >
           <span className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--sev-critical)" }} />
-          Person near a moving forklift · 00:04 · 0.90
+          Example · Person near a moving forklift · 00:04
         </div>
         <div
           className="absolute right-3 bottom-3 text-[10px] px-2 py-1 rounded-md"
@@ -514,8 +516,8 @@ function MockPanel() {
         </div>
         <div className="flex justify-between mt-1.5 text-[10px] tnum" style={{ color: "var(--ink-muted)" }}>
           <span>00:00</span>
-          <span>9 analysed frames · 3 flagged</span>
-          <span>10:00</span>
+          <span>9 analysed frames · example markers</span>
+          <span>00:10</span>
         </div>
       </div>
 
@@ -526,7 +528,7 @@ function MockPanel() {
           style={{ borderColor: "var(--border)", background: "var(--surface-2)", color: "var(--ink-2)" }}
         >
           <span style={{ color: "var(--ink)" }}>
-            Yes — the forklift passes within two metres of the worker
+            Example answer: yes, the forklift passes close to the worker
           </span>{" "}
           <span style={{ color: "var(--series-1)" }}>[00:00:04]</span>, and the person steps back{" "}
           <span style={{ color: "var(--series-1)" }}>[00:00:05]</span>.

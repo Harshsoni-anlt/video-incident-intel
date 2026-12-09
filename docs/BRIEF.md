@@ -75,9 +75,11 @@ video file
 
 **The interesting engineering is step 2.** Getting from "30 fps × 10 hours" to
 "a few hundred frames worth describing" without missing the event is the whole
-problem. *Measured across four real clips after the build: sampling removes
-96.5% regardless of content, the motion filter a further 66% on average with a
-10–88% spread depending on how static the footage is.*
+problem. *Measured after the build across four synthetic sample clips (30 fps):
+sampling at 1 fps dropped 96.5% of frames (50 of 1,446 kept), and the motion
+filter at its default threshold dropped a further 66% of those (17 of 50 sent),
+with a spread of 10% to 88% depending on how static the footage is. See the
+README for the table.*
 
 ### Candidate free components
 
