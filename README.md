@@ -1,15 +1,48 @@
 # Video Incident Intelligence
 
-**Ask hours of camera footage a question in plain English. Runs on a laptop, costs nothing.**
+**Ask a video your own questions in plain language and get timestamped answers, each with the frame it came from. Runs on a laptop with a free Gemini key, or fully offline with Ollama.**
 
-Upload a video, tell it what you care about — *is the fire exit blocked? how many
-pallets are on the floor? is anyone working without a hi-vis vest?* — and get
-back timestamped answers with the frame that proves each one.
+You write the checks. A check is a question plus the kind of answer it expects:
+yes/no, a count, one of a list, or free text. *Is the fire exit blocked? How
+many pallets are on the floor? Is anyone working without a hi-vis vest?* This is
+a general frame-reading pipeline you point at your own problem. There is no
+fixed safety-detection model inside it.
 
-You write the questions. That is the point: this is not a fixed safety-detection
-model, it is a general frame-reading pipeline you point at your own problem.
+## Run it
 
----
+```bash
+git clone https://github.com/Harshsoni-anlt/video-incident-intel
+cd video-incident-intel
+cp .env.example .env        # add a free Gemini key: https://aistudio.google.com/apikey
+./run.sh
+```
+
+`run.sh` creates the virtualenv, installs the Python and UI dependencies on the
+first run, then starts the API on port 8000 and the UI on port 5173. It needs
+Python 3.11 or newer and Node.js with npm. No ffmpeg install is needed,
+because OpenCV ships its own video decoders.
+
+Then open <http://localhost:5173> and press **Open the app**. With a key set,
+the dashboard has already analysed one clip in the background, so you start on
+a finished run with its frame counts. Until you fetch sample footage that clip
+is a generated test pattern, and the app says so. Upload your own video under
+**Footage** and write your own questions under **Checks**.
+
+## Measured limits
+
+- **It reads one frame per second by default.** An event shorter than about a
+  second can fall between two frames.
+- **The saving depends on the footage.** A local motion filter drops frames
+  where nothing changed before anything is sent. On the 20-second self-check
+  clip it sends 8 of the 20 sampled frames (`python -m backend.pipeline`, no key
+  needed). The table for four downloaded clips is
+  [further down](#measured-on-real-footage).
+- **The test set is small and synthetic.** Every clip measured in this repo is
+  synthetic and 20 seconds or shorter. Nothing here measures how often the
+  answers are right, and one video sends at most 400 frames to the model.
+
+One camera, one user, no live streams. The rest is under
+[Honest limitations](#honest-limitations).
 
 ## Why this is not just "send the video to a vision model"
 
@@ -84,14 +117,7 @@ compare the outputs and not just the cost.
 | **Opens on a working demo** | First run analyses a clip in the background so the first screen shows the product working instead of an empty state. `SEED_DEMO=0` turns it off. |
 | **Export** | CSV, JSON, or POST incidents to any webhook — a ticketing system, a chat workflow, whatever already runs your operation. |
 
-## Quickstart
-
-```bash
-git clone https://github.com/Harshsoni-anlt/video-incident-intel
-cd video-incident-intel
-cp .env.example .env        # add a free Gemini key: https://aistudio.google.com/apikey
-./run.sh
-```
+## Quickstart notes
 
 Open <http://localhost:5173>. You land on a page explaining what the system does
 and how it keeps the cost down; **Open the app** takes you to the dashboard,
