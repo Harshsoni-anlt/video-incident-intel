@@ -1,45 +1,57 @@
 # Video Incident Intelligence
 
-**Ask a video your own questions in plain language and get timestamped answers, each with the frame it came from. Runs on a laptop with a free Gemini key, or fully offline with Ollama.**
+**Ask a video your own questions in plain language and get timestamped answers, each with the frame it came from. Runs on a laptop with a Gemini API key.**
 
 You write the checks. A check is a question plus the kind of answer it expects:
 yes/no, a count, one of a list, or free text. *Is the fire exit blocked? How
-many pallets are on the floor? Is anyone working without a hi-vis vest?* This is
-a general frame-reading pipeline you point at your own problem. There is no
-fixed safety-detection model inside it.
+many pallets are on the floor? Is anyone working without a hi-vis vest?* The four
+built-in check sets are examples. Nothing is trained for them; the questions
+are the whole configuration.
 
 ## Run it
 
 ```bash
 git clone https://github.com/Harshsoni-anlt/video-incident-intel
 cd video-incident-intel
-cp .env.example .env        # add a free Gemini key: https://aistudio.google.com/apikey
+cp .env.example .env        # add a Gemini API key (free tier, no card when I set this up): https://aistudio.google.com/apikey
 ./run.sh
 ```
 
 `run.sh` creates the virtualenv, installs the Python and UI dependencies on the
-first run, then starts the API on port 8000 and the UI on port 5173. It needs
-Python 3.11 or newer and Node.js with npm. No ffmpeg install is needed,
-because OpenCV ships its own video decoders.
+first run, then starts the API on port 8000 and the UI on port 5173. It is a
+bash script, run so far only on macOS, and needs Python 3.11 or newer and
+Node.js 18, 20 or 22+. No ffmpeg install is needed, because OpenCV ships its
+own video decoders.
+
+Put the key in `.env` before running. If you add it later, stop `run.sh` and
+start it again.
 
 Then open <http://localhost:5173> and press **Open the app**. With a key set,
-the dashboard has already analysed one clip in the background, so you start on
-a finished run with its frame counts. Until you fetch sample footage that clip
-is a generated test pattern, and the app says so. Upload your own video under
-**Footage** and write your own questions under **Checks**.
+the first start analyses one clip in the background, and the dashboard fills in
+with its frame counts when that finishes. Until you fetch sample footage that
+clip is a generated 30-second test pattern, and the Footage page says so.
+Upload your own video under **Footage** and write your own questions under
+**Checks**.
+
+The code can also use a local Ollama model in place of the hosted one
+(`VISION_PROVIDER=ollama`). That path sends one frame per request and searches
+by keyword. It has no test or recorded run in this repo yet.
 
 ## Measured limits
 
 - **It reads one frame per second by default.** An event shorter than about a
   second can fall between two frames.
 - **The saving depends on the footage.** A local motion filter drops frames
-  where nothing changed before anything is sent. On the 20-second self-check
-  clip it sends 8 of the 20 sampled frames (`python -m backend.pipeline`, no key
-  needed). The table for four downloaded clips is
-  [further down](#measured-on-real-footage).
+  where nothing changed before anything is sent. On the 30-second test pattern
+  the app analyses on first start it sends 8 of 30 sampled frames, which is
+  what the dashboard shows (`python scripts/measure_filter.py` prints it). The
+  20-second self-check clip sends 8 of 20 (`python -m backend.pipeline`).
+  Neither command needs a key. The table for four downloaded clips is
+  [further down](#measured-on-four-sample-clips).
 - **The test set is small and synthetic.** Every clip measured in this repo is
-  synthetic and 20 seconds or shorter. Nothing here measures how often the
-  answers are right, and one video sends at most 400 frames to the model.
+  synthetic and 30 seconds or shorter. Nothing here measures how often the
+  answers are right. One video sends at most 400 frames to the model, the 400
+  with the most motion, so a long quiet stretch can be left out.
 
 One camera, one user, no live streams. The rest is under
 [Honest limitations](#honest-limitations).
@@ -71,11 +83,14 @@ The app ships a **baseline mode** that skips the filter and describes every
 sampled frame, so the saving is a number you can measure rather than a claim in
 a README.
 
-### Measured on real footage
+### Measured on four sample clips
 
-Four scenarios from NVIDIA's SDG-Warehouse dataset (`python scripts/fetch_sample.py --all`),
-1920×1080 at 30 fps. Frame counts are exact — the filter runs locally, so measuring
-it costs nothing:
+Four scenarios from NVIDIA's SDG-Warehouse dataset, 1920×1080 at 30 fps, all
+synthetic (rendered in Isaac Sim). `python scripts/fetch_sample.py --all`
+downloads them and `python scripts/measure_filter.py` prints this table, with
+no key and no API call. The counts are for the clips as I fetched them on
+1 Aug 2026. The fetch script takes the smallest shard listed at the time, so a
+later download can return different clips and different counts.
 
 | Clip | Decoded | Sampled @1fps | Sent | Requests (filtered → baseline) | Filter saved |
 |---|---|---|---|---|---|
@@ -87,8 +102,9 @@ it costs nothing:
 
 **Two different reductions, and they should not be quoted as one number:**
 
-- **Sampling is content-independent.** 30 fps → 1 fps removes 96.5% of frames on
-  any footage, guaranteed, because it is arithmetic rather than a judgement.
+- **Sampling is content-independent.** These four clips are 30 fps and were
+  sampled at 1 fps, which kept 50 of 1,446 frames (96.5% dropped). The share
+  follows from the two frame rates, so a 15 fps clip loses less.
 - **The motion filter is content-dependent.** Across these four clips it removed
   a further 66% of what survived sampling — but the spread is 10% to 88%. The
   near-miss clip is ten seconds of continuous action with nothing static to
@@ -117,22 +133,6 @@ compare the outputs and not just the cost.
 | **Opens on a working demo** | First run analyses a clip in the background so the first screen shows the product working instead of an empty state. `SEED_DEMO=0` turns it off. |
 | **Export** | CSV, JSON, or POST incidents to any webhook — a ticketing system, a chat workflow, whatever already runs your operation. |
 
-## Quickstart notes
-
-Open <http://localhost:5173>. You land on a page explaining what the system does
-and how it keeps the cost down; **Open the app** takes you to the dashboard,
-which has already analysed a clip for you — a real run, not fixtures.
-
-For real footage, `python scripts/fetch_sample.py` pulls a 1080p warehouse clip;
-after that, **Use a sample clip** hands you that instead of a generated one.
-With nothing downloaded you still get a test pattern that proves the pipeline
-runs end to end — the app is explicit that it is an abstract pattern, because a
-question like "how many people are visible?" will honestly answer zero on it.
-
-Needs Python ≥ 3.11 and Node ≥ 18; `run.sh` creates the virtualenv and installs
-both sides on first run. **No ffmpeg install required** — OpenCV ships its own
-decoders.
-
 ## The stack, and what it costs
 
 | Layer | Choice | Cost |
@@ -148,9 +148,11 @@ No vector database: a few hundred frames per video makes one pure overhead, and
 a cosine scan over a 400×768 matrix is instant. No torch either — embeddings
 come from the API, which keeps the install small and the cold start fast.
 
-**Fully offline alternative:** set `VISION_PROVIDER=ollama` and
-`ollama pull moondream`. Slower, no batching, and search falls back to keyword
-matching, but nothing leaves the machine.
+**Local model alternative:** set `VISION_PROVIDER=ollama` and
+`ollama pull moondream`. Frames then go to the Ollama server at
+`OLLAMA_BASE_URL` (localhost by default), one per request, and search falls
+back to keyword matching. This path has no test or recorded run in this repo
+yet.
 
 ## Sample footage
 
@@ -162,7 +164,7 @@ python scripts/fetch_sample.py             # forklift near-miss, ~170 MB
 python scripts/fetch_sample.py --all       # one clip per scenario
 ```
 
-That pulls real 1080p CCTV-view footage from NVIDIA's **PhysicalAI
+That pulls 1080p CCTV-view footage from NVIDIA's **PhysicalAI
 SDG-Warehouse** dataset. The dataset is 18 TiB and its shards are gigabytes
 each, but they are WebDataset tars — sequential — so the script streams one and
 stops at the first clip instead of downloading the shard.
