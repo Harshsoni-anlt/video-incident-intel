@@ -20,8 +20,9 @@ cp .env.example .env        # add a Gemini API key (free tier, no card when I se
 `run.sh` creates the virtualenv, installs the Python and UI dependencies on the
 first run, then starts the API on port 8000 and the UI on port 5173. It is a
 bash script, run so far only on macOS, and needs Python 3.11 or newer and
-Node.js 18, 20 or 22+. No ffmpeg install is needed, because OpenCV ships its
-own video decoders.
+Node.js 20 or 22+ (the range the UI lockfile declares; so far run only on
+Node 26). No ffmpeg install is needed, because OpenCV ships its own video
+decoders.
 
 Put the key in `.env` before running. If you add it later, stop `run.sh` and
 start it again.
@@ -42,7 +43,8 @@ by keyword. It has no test or recorded run in this repo yet.
 - **It reads one frame per second by default.** An event shorter than about a
   second can fall between two frames.
 - **The saving depends on the footage.** A local motion filter drops frames
-  where nothing changed before anything is sent. On the 30-second test pattern
+  where nothing changed before anything is sent. Every count here is at the
+  default motion threshold, 0.02 (`MOTION_THRESHOLD`). On the 30-second test pattern
   the app analyses on first start it sends 8 of 30 sampled frames
   (`python scripts/measure_filter.py` prints it). The 20-second self-check
   clip sends 8 of 20 (`python -m backend.pipeline`). Neither command needs a
@@ -63,14 +65,22 @@ Ten hours of CCTV at 30 fps is 1.1 million frames. Sending them all is
 impossible on a free tier and pointless besides — a warehouse aisle at 3am is
 the same frame ten thousand times.
 
-So the work is deciding **what to send**:
+So the work is deciding **what to send**. The figures in this diagram are
+arithmetic for that hypothetical ten-hour, 30 fps video at the default
+settings. They are not a measured run:
 
 ```
-video ──▶ sample at 1 fps ──▶ motion filter ──▶ batch 12 per request ──▶ vision model
-        1,080,000 → 36,000    36,000 → ~400        ~400 → ~34 calls
+video, ten hours at 30 fps      1,080,000 frames
+  ──▶ sample at 1 fps           36,000 frames
+  ──▶ motion filter             depends on the footage (not computed here)
+  ──▶ cap (MAX_FRAMES = 400)    at most 400 frames, the ones with the most motion
+  ──▶ batch 12 per request      at most 34 requests to the vision model
 ```
 
-- **Sampling** drops 97% of frames before anything looks at them.
+The 400 is a hard cap, not something the filter produces. Whatever passes the
+filter beyond 400 frames is cut to the 400 with the most motion.
+
+- **Sampling** at 1 fps drops 97% of a 30 fps video's frames before anything looks at them.
 - **The motion filter** compares each frame against the last one *kept* — not
   the last one seen, so a slow drift still accumulates past the threshold — and
   discards anything where nothing changed. It runs locally on a 64×64 greyscale
@@ -89,8 +99,10 @@ a README.
 Four scenarios from NVIDIA's SDG-Warehouse dataset, 1920×1080 at 30 fps, all
 synthetic (rendered in Isaac Sim). `python scripts/fetch_sample.py --all`
 downloads them (network, no account). After that
-`python scripts/measure_filter.py` prints this table offline, with no key. The
-counts are for the clips as I fetched them on
+`python scripts/measure_filter.py` prints this table offline, with no key. It
+ran at the default settings: 1 frame per second, motion threshold 0.02
+(`MOTION_THRESHOLD`), 12 frames per request. Every "Filter saved" figure below
+depends on that threshold. The counts are for the clips as I fetched them on
 1 Aug 2026. The fetch script takes the smallest shard listed at the time, so a
 later download can return different clips and different counts.
 
@@ -117,7 +129,7 @@ Combined, 1,446 frames became 17. But the honest way to read this is that the
 guaranteed part is the sampling, and the filter is a multiplier whose value
 depends entirely on how much of your footage is nothing happening.
 
-**So the app measures it for you.** The dashboard shows how many requests your
+**So the app measures it for you.** The dashboard shows how many vision requests your
 runs actually made next to how many they would have made with the filter off —
 exact arithmetic on frames already counted, not a second set of API calls. There
 is also a baseline mode that genuinely re-runs without the filter if you want to
