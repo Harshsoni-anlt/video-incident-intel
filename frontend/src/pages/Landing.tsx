@@ -21,8 +21,8 @@ const CAPABILITIES = [
     icon: "M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z",
   },
   {
-    title: "Every answer cites its frame",
-    body: "The model writes the sentence; the evidence is the analysed frame, with its timestamp. Click it and the player jumps there.",
+    title: "Answers show their frames",
+    body: "The model answers from the descriptions of the frames it retrieves and cites timestamps. Those frames sit under the answer; click one and the player jumps there.",
     icon: "M4 5h16v14H4zm5 3.5v7l6-3.5z",
   },
   {

@@ -228,7 +228,7 @@ export default function Footage({ onOpenVideo }: { onOpenVideo: (id: number) => 
         <Card>
           <Empty
             title="No footage yet"
-            body="Drop in a clip above, or generate a synthetic sample to watch the whole pipeline run without downloading anything."
+            body="Drop in a clip above, or generate a test pattern to watch the whole pipeline run without downloading anything."
           />
         </Card>
       ) : (

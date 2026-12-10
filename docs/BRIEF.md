@@ -76,6 +76,8 @@ video file
    └─ 5. Answer              plain-language query → vector search over
                              descriptions → LLM composes the answer, citing
                              timestamps → optional incident write-back
+                             (Revised: no write-back; a question writes
+                             nothing, incidents come only from checks)
 ```
 
 **The interesting engineering is step 2.** Getting from "30 fps × 10 hours" to

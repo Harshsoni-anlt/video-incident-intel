@@ -39,7 +39,8 @@ four) rather than the whole shard.
 
 ## No download at all
 
-Press **Use a sample clip** in the app. It generates an abstract test pattern
+Press **Use a test pattern** in the app (once a clip is downloaded, the button
+reads **Use a sample clip** and uses that). It generates an abstract test pattern
 locally: coloured rectangles on a dark background, with a row of fixed blocks,
 small boxes that go from three to six at 10 seconds, and one block that moves
 across between 5 and 15 seconds. No people and nothing realistic, but enough to

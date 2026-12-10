@@ -5,7 +5,7 @@
 For every clip in data/sample/ (or the folder given as the first argument) it
 runs the same decode, sampling and motion filter the app runs, and prints how
 many frames were decoded, sampled and sent. It ends with the generated test
-pattern the app analyses on first start.
+pattern the app uses when no clip is downloaded.
 
 When data/sample/ holds exactly the four pinned clips (scripts/fetch_sample.py
 checks their SHA-256), it also writes docs/filter-results.txt, the committed
@@ -36,6 +36,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from fetch_sample import REPO as REPO_NAME, REVISION, SCENARIOS  # noqa: E402
 
 RESULTS = ROOT / "docs" / "filter-results.txt"
+# SAMPLE_FPS, MOTION_THRESHOLD, MAX_FRAMES, frames per request: the defaults the README's table uses.
+DEFAULTS = (1.0, 0.02, 400, 12)
 ROW = "{:<22} {:>8} {:>8} {:>5} {:>10} {:>13}"
 
 
@@ -76,7 +78,8 @@ def main() -> None:
     clips = sorted(folder.glob("*.mp4")) if folder.is_dir() else []
     pinned = {name: sha for name, (_, sha, _) in SCENARIOS.items()}
     hashes = {c.stem: _sha256(c) for c in clips}
-    record = len(sys.argv) == 1 and hashes == pinned
+    settings = (config.SAMPLE_FPS, config.MOTION_THRESHOLD, config.MAX_FRAMES, config.frames_per_request())
+    record = len(sys.argv) == 1 and hashes == pinned and settings == DEFAULTS
 
     out(f"sample rate {config.SAMPLE_FPS:g} fps, motion threshold {config.MOTION_THRESHOLD:g}, "
           f"{config.frames_per_request()} frames per request")
@@ -91,13 +94,14 @@ def main() -> None:
     else:
         out("no .mp4 clips found; run: python scripts/fetch_sample.py --all")
 
-    out("\ngenerated test pattern, 30 seconds (what the app analyses on first start):")
+    out("\ngenerated test pattern, 30 seconds (the app's sample when no clip is downloaded):")
     with tempfile.TemporaryDirectory() as tmp:
         measure(pipeline.make_test_clip(Path(tmp) / "test-pattern.mp4", 30, 15), "test-pattern")
 
     if not record:
         print(f"\nnot written to {RESULTS.relative_to(ROOT)}: that needs exactly the four pinned "
-              "clips in data/sample/ (python scripts/fetch_sample.py --all)")
+              "clips in data/sample/ (python scripts/fetch_sample.py --all) and the default "
+              "SAMPLE_FPS, MOTION_THRESHOLD, MAX_FRAMES and FRAMES_PER_CALL, on Gemini")
         return
     import cv2
     import numpy
