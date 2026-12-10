@@ -76,7 +76,7 @@ compare the outputs and not just the cost.
 
 | | |
 |---|---|
-| **Bring your own video** | Drag in an MP4. The file never leaves your machine — only small, downscaled frames go to the model. |
+| **Bring your own video** | Drag in an MP4. The file stays on your machine. Sent to Gemini: downscaled frames with timestamps, your checks and questions, and the model's own descriptions and answers. |
 | **Write your own checks** | A check is a plain-language question plus the kind of answer it expects (yes/no, a count, one of a list, free text). Group them into profiles and pick one per run. |
 | **Automatic incidents** | A check that trips with enough confidence files an incident with the frame attached. Consecutive trips are merged, so an eight-second near-miss is one incident, not eight. |
 | **Ask anything** | Free-text questions run over the indexed frame descriptions. Answers cite the timestamps they came from, and clicking one seeks the player there. |
@@ -122,9 +122,11 @@ No vector database: a few hundred frames per video makes one pure overhead, and
 a cosine scan over a 400×768 matrix is instant. No torch either — embeddings
 come from the API, which keeps the install small and the cold start fast.
 
-**Fully offline alternative:** set `VISION_PROVIDER=ollama` and
-`ollama pull moondream`. Slower, no batching, and search falls back to keyword
-matching, but nothing leaves the machine.
+**Local model alternative:** set `VISION_PROVIDER=ollama` and
+`ollama pull moondream`. Frames then go to the Ollama server at
+`OLLAMA_BASE_URL` (localhost by default), one per request, and search falls
+back to keyword matching. This path has no test or recorded run in this repo
+yet.
 
 ## Sample footage
 

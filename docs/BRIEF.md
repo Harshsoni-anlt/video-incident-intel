@@ -114,8 +114,9 @@ README for the table.*
      discard the shard. Attribution goes in NOTICE, same as project 1.
 2. **Vision model choice.** ✅ Mirror project 1's dual-path pattern: **Gemini
    free tier** primary (fast to build against), **local Moondream 2 via
-   Ollama** as the offline fallback, so the "runs entirely offline" claim
-   holds. Same `--offline` flag shape as project 1.
+   Ollama** as the offline fallback (`VISION_PROVIDER=ollama`). That option
+   exists in the code but has not been tested end to end in this repo, so
+   "runs entirely offline" is not yet a claim the repo can make.
 3. **How much do we describe?** ✅ **Targeted checks**, not dense captions —
    a fixed condition list evaluated per surviving frame (exit blocked /
    clear, hi-vis vest present, forklift proximity to a person, congestion).
