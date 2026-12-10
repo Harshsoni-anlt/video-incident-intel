@@ -65,7 +65,8 @@ OLLAMA_VISION_MODEL = os.getenv("OLLAMA_VISION_MODEL", "moondream")
 # Sample this often. CCTV at 30fps is 30x more frames than anyone needs.
 SAMPLE_FPS = _float("SAMPLE_FPS", 1.0)
 # Mean absolute pixel difference (0-1) below which a frame is considered
-# "nothing changed" and never reaches the model. This is the cost lever.
+# "nothing changed" and is not sent in filtered mode; baseline mode skips this
+# test (MAX_FRAMES still applies). This is the cost lever.
 MOTION_THRESHOLD = _float("MOTION_THRESHOLD", 0.02)
 # Never send more than this many frames from one video, whatever the filter says.
 MAX_FRAMES = _int("MAX_FRAMES", 400)

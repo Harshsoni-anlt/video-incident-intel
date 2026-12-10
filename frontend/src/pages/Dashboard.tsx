@@ -100,7 +100,7 @@ export default function Dashboard({
         <Stat
           label="Frames skipped"
           value={`${stats.frames_skipped_pct}%`}
-          hint={`${compact(stats.frames_sampled - stats.frames_sent)} never left this machine`}
+          hint={`${compact(stats.frames_sampled - stats.frames_sent)} skipped, summed per run`}
           accent="var(--good)"
         />
         <Stat label="Incidents found" value={stats.incidents_total} hint="Across all footage" />
@@ -118,7 +118,7 @@ export default function Dashboard({
 
       <Card
         title="What the filter and the cap saved"
-        subtitle="How much of your footage never reached the model — measured on your own videos, not mine."
+        subtitle="Frames each completed run skipped, added up. A later run, such as a baseline, can send frames an earlier one skipped. Measured on your own videos, not mine."
       >
         <SavingsBar
           sent={stats.frames_sent}

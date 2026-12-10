@@ -132,7 +132,7 @@ def extract(
                 score = float(np.abs(small - prev_small).mean())
 
             if not keep_every_frame and score < motion_threshold:
-                continue                          # nothing changed: never leaves this machine
+                continue                          # nothing changed: not sent in this run
 
             # Compare against the last frame we *kept*, not the last one we
             # looked at, so a slow drift eventually accumulates past the
