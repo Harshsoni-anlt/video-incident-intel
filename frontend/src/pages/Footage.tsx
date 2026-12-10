@@ -179,8 +179,8 @@ export default function Footage({ onOpenVideo }: { onOpenVideo: (id: number) => 
                 // runs it against coloured rectangles, gets zero, and concludes
                 // the app is broken. It isn't — there are no people in it.
                 <p className="text-[11px] mt-3 max-w-lg mx-auto leading-relaxed" style={{ color: "var(--ink-muted)" }}>
-                  No sample footage downloaded yet, so the sample is an abstract test pattern:
-                  moving shapes, no people or shelving. It proves the pipeline runs, but
+                  No sample clip downloaded yet, so this is an abstract test pattern:
+                  moving shapes, no people. It proves the pipeline runs, but
                   questions about people or stock will honestly answer zero.
                   Run <code>python scripts/fetch_sample.py</code> for a synthetic warehouse clip
                   (rendered in simulation).

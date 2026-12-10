@@ -22,7 +22,7 @@ const CAPABILITIES = [
   },
   {
     title: "Every answer cites its frame",
-    body: "The model writes the sentence; the evidence is the frame it read, with its timestamp. Click it and the player jumps there.",
+    body: "The model writes the sentence; the evidence is the analysed frame, with its timestamp. Click it and the player jumps there.",
     icon: "M4 5h16v14H4zm5 3.5v7l6-3.5z",
   },
   {
@@ -37,7 +37,7 @@ const CAPABILITIES = [
   },
   {
     title: "Runs on a laptop",
-    body: "No GPU and no vector database. It needs a Gemini API key and was built against the free tier. The code can also call a local Ollama model, a path with no test or recorded run yet.",
+    body: "No GPU and no vector database. By default it needs a Gemini API key, and it was built against the free tier. The code can also call a local Ollama model, a path with no test or recorded run yet.",
     icon: "M4 6h16v10H4zm-2 12h20v2H2zM6 8v6h12V8z",
   },
 ];
@@ -45,8 +45,8 @@ const CAPABILITIES = [
 const PIPELINE = [
   { n: "1,080,000", label: "frames in ten hours", note: "30 fps, one camera", tone: "muted" },
   { n: "36,000", label: "sampling at 1 fps", note: "1 frame in 30 kept, at 30 fps", tone: "muted" },
-  { n: "400 max", label: "motion filter, then a cap", note: "filter share depends on the footage; the cap is 400 frames a video", tone: "accent" },
-  { n: "34 max", label: "vision requests", note: "400 frames ÷ 12 per call, rounded up, before any retries", tone: "accent" },
+  { n: "400 max", label: "motion filter, then a cap", note: "varies by footage; capped at 400", tone: "accent" },
+  { n: "34 max", label: "vision requests", note: "400 ÷ 12, rounded up, before retries", tone: "accent" },
 ];
 
 const QUESTIONS = [
@@ -181,7 +181,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
             <p className="mt-5 text-base sm:text-lg leading-relaxed max-w-xl" style={{ color: "var(--ink-2)" }}>
               Footage only gets reviewed after something has gone wrong, by scrubbing hours of
               video looking for the moment. This asks the footage instead — in a sentence — and
-              answers with the frame that proves it.
+              answers with the frame it is based on.
             </p>
 
             <div
@@ -285,15 +285,15 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
 
         <Reveal delay={200}>
           <p className="mt-5 text-xs max-w-2xl leading-relaxed" style={{ color: "var(--ink-muted)" }}>
-            The four cards are arithmetic for a hypothetical ten-hour video at the default settings,
-            not a measured run. What has been measured is four synthetic sample clips (rendered in
+            The cards are arithmetic for a hypothetical ten-hour video at default settings, not a
+            measured run. What has been measured is four synthetic sample clips (rendered in
             simulation, 30 fps): sampling at 1 fps kept 50 of 1,446 frames (96.5% dropped), and the
             motion filter at its default threshold of 0.02 sent 17 of those 50 (66% dropped).
             Sampling follows from the two frame rates, so a 15 fps clip loses less. The filter
             depends on the video: it dropped 10% on ten seconds of continuous action and 88% on a
-            mostly undisturbed aisle. Nothing longer than 30 seconds, and nothing filmed by a real
-            camera, has been measured; see the README for the table. The dashboard shows the
-            requests your own runs made against what they would have made with the filter off.
+            mostly undisturbed aisle. Nothing longer than 30 seconds or filmed by a real camera has
+            been measured; see the README for the table. The dashboard shows the requests your
+            runs made next to what sending every sampled frame would take, with no 400-frame cap.
           </p>
         </Reveal>
       </section>
@@ -344,8 +344,8 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
             </h2>
             <p className="mt-3 leading-relaxed" style={{ color: "var(--ink-2)" }}>
               Write the question, say what kind of answer you expect, and say what counts as a
-              problem. That's the whole configuration. It gets asked of every frame that survives
-              the filter, and anything that trips opens an incident.
+              problem. That's the whole configuration. It gets asked of every frame sent to the
+              model, at most 400 a video, and anything that trips opens an incident.
             </p>
             <ul className="mt-5 space-y-2.5 text-sm" style={{ color: "var(--ink-2)" }}>
               {[
