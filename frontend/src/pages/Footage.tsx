@@ -24,7 +24,7 @@ export default function Footage({ onOpenVideo }: { onOpenVideo: (id: number) => 
   const [dragging, setDragging] = useState(false);
   const [provider, setProvider] = useState("gemini");
   const [runs, setRuns] = useState<Record<number, Run>>({});
-  const [realFootage, setRealFootage] = useState<boolean | null>(null);
+  const [hasSampleClip, setHasSampleClip] = useState<boolean | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => {
@@ -37,7 +37,7 @@ export default function Footage({ onOpenVideo }: { onOpenVideo: (id: number) => 
 
   useEffect(() => {
     refresh();
-    api.sampleStatus().then((s) => setRealFootage(s.has_real_footage)).catch(() => {});
+    api.sampleStatus().then((s) => setHasSampleClip(s.has_sample_clip)).catch(() => {});
     api.health().then((h) => setProvider(h.provider)).catch(() => {});
     api.profiles().then((p) => {
       setProfiles(p);
@@ -174,10 +174,10 @@ export default function Footage({ onOpenVideo }: { onOpenVideo: (id: number) => 
                     sample();
                   }}
                 >
-                  {realFootage === false ? "Use a test pattern" : "Use a sample clip"}
+                  {hasSampleClip === false ? "Use a test pattern" : "Use a sample clip"}
                 </Button>
               </div>
-              {realFootage === false && (
+              {hasSampleClip === false && (
                 // Without this, someone writes "how many people are visible?",
                 // runs it against coloured rectangles, gets zero, and concludes
                 // the app is broken. It isn't — there are no people in it.
@@ -256,7 +256,7 @@ export default function Footage({ onOpenVideo }: { onOpenVideo: (id: number) => 
                       <Progress value={run?.progress ?? 0.05} />
                       <p className="text-[11px] mt-1.5" style={{ color: "var(--ink-muted)" }}>
                         {run?.stage ?? "Starting…"}
-                        {run?.api_calls ? ` · ${run.api_calls} API calls` : ""}
+                        {run?.api_calls ? ` · ${run.api_calls} vision request${run.api_calls === 1 ? "" : "s"}` : ""}
                       </p>
                     </div>
                   )}

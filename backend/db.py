@@ -64,7 +64,8 @@ CREATE TABLE IF NOT EXISTS runs (
   frames_total    INTEGER DEFAULT 0,   -- frames in the source video
   frames_sampled  INTEGER DEFAULT 0,   -- after fps downsampling
   frames_kept     INTEGER DEFAULT 0,   -- frames this run picks to send: after the motion filter (filtered mode) and the frame cap (both modes)
-  api_calls       INTEGER DEFAULT 0,
+  api_calls       INTEGER DEFAULT 0,   -- vision requests that returned (not retries)
+  frames_per_request INTEGER,          -- frames per vision request on this run
   tokens_est      INTEGER DEFAULT 0,
   seconds_elapsed REAL DEFAULT 0,
   error           TEXT,
@@ -230,6 +231,15 @@ BUILTIN_PROFILES: dict[str, list[dict[str, Any]]] = {
 
 def init(seed_builtins: bool = True) -> None:
     conn().executescript(SCHEMA)
+    # Databases made before frames_per_request existed: add it. Their runs keep
+    # NULL; they were counted per FRAMES_PER_CALL batch, and the dashboard's
+    # baseline uses the current FRAMES_PER_CALL for them.
+    if not any(c["name"] == "frames_per_request" for c in query("PRAGMA table_info(runs)")):
+        try:
+            conn().execute("ALTER TABLE runs ADD COLUMN frames_per_request INTEGER")
+        except sqlite3.OperationalError as e:   # another worker added it, or read-only
+            if "duplicate column" not in str(e) and "readonly" not in str(e):
+                raise
     conn().commit()
     if seed_builtins and not one("SELECT 1 AS x FROM checks LIMIT 1"):
         rows = [

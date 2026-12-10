@@ -88,7 +88,7 @@ export function SavingsBar({
             {calls.toLocaleString()}
           </span>
           <span style={{ color: "var(--ink-2)" }}>
-            request{calls === 1 ? "" : "s"} to the model
+            vision request{calls === 1 ? "" : "s"}, retries not counted
           </span>
           <span style={{ color: "var(--ink-muted)" }}>· sending every sampled frame, with no frame cap, would take</span>
           <span className="tnum font-semibold" style={{ color: "var(--ink)" }}>

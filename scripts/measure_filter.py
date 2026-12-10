@@ -28,7 +28,7 @@ ROW = "{:<22} {:>8} {:>8} {:>5} {:>10} {:>13}"
 
 
 def _requests(n: int) -> int:
-    return math.ceil(n / config.FRAMES_PER_CALL)
+    return math.ceil(n / config.frames_per_request())
 
 
 def measure(path: Path, label: str) -> tuple[int, int, int]:
@@ -48,7 +48,7 @@ def main() -> None:
     clips = sorted(folder.glob("*.mp4")) if folder.is_dir() else []
 
     print(f"sample rate {config.SAMPLE_FPS:g} fps, motion threshold {config.MOTION_THRESHOLD:g}, "
-          f"{config.FRAMES_PER_CALL} frames per request")
+          f"{config.frames_per_request()} frames per request")
     print(ROW.format("clip", "decoded", "sampled", "sent", "requests", "filter saved"))
 
     if clips:

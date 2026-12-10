@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """Vision + text calls. Gemini over plain REST; Ollama for the offline path.
 
-Everything here is batched. The free tier limits *requests per day* far more
-tightly than tokens, so packing 12 frames into one call is what makes a
-few-hundred-frame video affordable. Gemini accepts up to 3,600 images per
-request, and at low media resolution each frame costs 66 tokens instead of 258.
+Gemini calls are batched. The free tier limits *requests per day* far more
+tightly than tokens, so packing FRAMES_PER_CALL (12 by default) frames into one
+request is what makes a few-hundred-frame video affordable. Ollama takes one
+image per request. Gemini accepts up to 3,600 images per request, and at low
+media resolution each frame costs 66 tokens instead of 258.
 """
 
 from __future__ import annotations
@@ -217,7 +218,8 @@ async def _ollama_frames(
 async def analyse_frames(
     batch: list[tuple[float, bytes]], checks: Sequence[dict]
 ) -> tuple[list[dict], int]:
-    """One vision request for a batch of (timestamp, jpeg) frames."""
+    """Describe a batch of (timestamp, jpeg) frames: one Gemini request, or one
+    Ollama request per frame."""
     if not batch:
         return [], 0
     async with _client() as client:

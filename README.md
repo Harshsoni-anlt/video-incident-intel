@@ -36,7 +36,8 @@ Upload your own video under **Footage** and write your own questions under
 
 The code can also use a local Ollama model in place of the hosted one
 (`VISION_PROVIDER=ollama`). That path sends one frame per request and searches
-by keyword. It has no test or recorded run in this repo yet.
+by keyword. It has no test against a real Ollama server and no recorded run
+in this repo yet.
 
 ## Measured limits
 
@@ -126,13 +127,15 @@ later download can return different clips and different counts.
 Combined, 1,446 frames became 17 on these clips. How much the filter drops
 depends on the video and on the threshold (0.02 by default).
 
-**So the app measures it for you.** The dashboard shows how many vision requests your
-completed runs made next to what sending every sampled frame would take, with no
-400-frame cap — exact arithmetic on frames already counted, not a second set of
-API calls. Failed runs and deleted videos are left out. When more than 400 frames survive the filter, part of that gap is the
-cap's doing, not the filter's. Baseline mode re-runs without the filter, up to
-the same cap. A re-run replaces the video's previous frames and incidents, so to
-compare outputs, export the incidents first or upload the video a second time.
+**So the app measures it for you.** The dashboard shows how many vision requests
+your completed runs made (retries not counted) next to what sending every
+sampled frame would take, with no 400-frame cap — exact arithmetic on frames
+already counted, not a second set of API calls. Failed runs and deleted videos
+are left out. When more than 400 frames survive the filter, part of that gap is
+the cap's doing, not the filter's. Baseline mode re-runs without the filter, up
+to the same cap. A re-run replaces the video's previous frames and incidents, so
+to compare outputs, export the incidents first or upload the video a second
+time.
 
 ## What it does
 
@@ -142,7 +145,7 @@ compare outputs, export the incidents first or upload the video a second time.
 | **Write your own checks** | A check is a plain-language question plus the kind of answer it expects (yes/no, a count, one of a list, free text). Group them into profiles and pick one per run. |
 | **Automatic incidents** | A check that trips with enough confidence files an incident with the frame attached. Consecutive trips are merged, so an eight-second near-miss is one incident, not eight. |
 | **Ask anything** | Free-text questions run over the indexed frame descriptions. Answers cite the timestamps they came from, and clicking one seeks the player there. |
-| **Dashboard** | Frames skipped, API calls spent, incidents by severity, which checks fire most often. |
+| **Dashboard** | Frames skipped, vision requests made (retries not counted), incidents by severity, which checks fire most often. |
 | **Opens on a working demo** | The first start with Gemini or Ollama set up analyses one clip in the background, once, so the first screen shows the product working instead of an empty state. It does not run again after you delete it. `SEED_DEMO=0` turns it off. |
 | **Export** | CSV, JSON, or POST incidents to any webhook — a ticketing system, a chat workflow, whatever already runs your operation. |
 
@@ -164,8 +167,8 @@ come from the API, which keeps the install small and the cold start fast.
 **Local model alternative:** set `VISION_PROVIDER=ollama` and
 `ollama pull moondream`. Frames then go to the Ollama server at
 `OLLAMA_BASE_URL` (localhost by default), one per request, and search falls
-back to keyword matching. This path has no test or recorded run in this repo
-yet.
+back to keyword matching. This path has no test against a real Ollama server
+and no recorded run in this repo yet.
 
 ## Sample footage
 

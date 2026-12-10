@@ -70,8 +70,9 @@ SAMPLE_FPS = _float("SAMPLE_FPS", 1.0)
 MOTION_THRESHOLD = _float("MOTION_THRESHOLD", 0.02)
 # Never send more than this many frames in one analysis run, whatever the filter says.
 MAX_FRAMES = _int("MAX_FRAMES", 400)
-# Frames per vision request. Gemini allows thousands; batching is what keeps us
-# inside the free tier's requests-per-day cap.
+# Frames per Gemini vision request; Ollama takes one image per request. Gemini
+# allows thousands; batching is what keeps us inside the free tier's
+# requests-per-day cap.
 FRAMES_PER_CALL = _int("FRAMES_PER_CALL", 12)
 # Gemini charges 66 tokens/frame at low media resolution vs 258 at default.
 MEDIA_RESOLUTION = os.getenv("MEDIA_RESOLUTION", "MEDIA_RESOLUTION_LOW")
@@ -84,8 +85,10 @@ MAX_UPLOAD_MB = _int("MAX_UPLOAD_MB", 500)
 # Once, on the first start with a vision model set up and a library that has
 # never held a video, analyse one clip automatically so the app opens showing
 # the product working rather than an empty dashboard. It does not run again
-# after the user deletes it (app.py, DEMO_MARKER). Costs one API call. Set to 0
-# for a clean install, or when running the tests.
+# after the user deletes it (app.py, DEMO_MARKER). On Gemini it costs one
+# request per batch of up to FRAMES_PER_CALL frames, plus one per 100 frames to
+# index their descriptions; on Ollama, one request per frame; retries add more.
+# Set to 0 for a clean install, or when running the tests.
 SEED_DEMO = os.getenv("SEED_DEMO", "1").lower() not in ("0", "false", "no", "off")
 
 # --- Routing incidents downstream ------------------------------------------
@@ -98,6 +101,11 @@ INCIDENT_WEBHOOK_URL = os.getenv("INCIDENT_WEBHOOK_URL", "")
 INCIDENT_WEBHOOK_TOKEN = os.getenv("INCIDENT_WEBHOOK_TOKEN", "")
 
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+
+
+def frames_per_request() -> int:
+    """Frames in one vision request: Gemini takes a batch, Ollama one image."""
+    return 1 if VISION_PROVIDER == "ollama" else max(FRAMES_PER_CALL, 1)
 
 
 def vision_ready() -> tuple[bool, str]:
