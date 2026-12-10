@@ -27,9 +27,9 @@ decoders.
 Put the key in `.env` before running. If you add it later, stop `run.sh` and
 start it again.
 
-Then open <http://localhost:5173> and press **Open the app**. With a key set,
-the first start analyses one clip in the background, and the dashboard fills in
-with its frame counts when that finishes. Until you fetch sample footage that
+Then open <http://localhost:5173> and press **Open the app**. The first start
+with Gemini or Ollama set up analyses one clip in the background, once, and the
+dashboard fills in with its frame counts when that finishes. Until you fetch sample footage that
 clip is a generated 30-second test pattern, and the Footage page says so.
 Upload your own video under **Footage** and write your own questions under
 **Checks**.
@@ -143,7 +143,7 @@ compare outputs, export the incidents first or upload the video a second time.
 | **Automatic incidents** | A check that trips with enough confidence files an incident with the frame attached. Consecutive trips are merged, so an eight-second near-miss is one incident, not eight. |
 | **Ask anything** | Free-text questions run over the indexed frame descriptions. Answers cite the timestamps they came from, and clicking one seeks the player there. |
 | **Dashboard** | Frames skipped, API calls spent, incidents by severity, which checks fire most often. |
-| **Opens on a working demo** | First run analyses a clip in the background so the first screen shows the product working instead of an empty state. `SEED_DEMO=0` turns it off. |
+| **Opens on a working demo** | The first start with Gemini or Ollama set up analyses one clip in the background, once, so the first screen shows the product working instead of an empty state. It does not run again after you delete it. `SEED_DEMO=0` turns it off. |
 | **Export** | CSV, JSON, or POST incidents to any webhook — a ticketing system, a chat workflow, whatever already runs your operation. |
 
 ## The stack, and what it costs
