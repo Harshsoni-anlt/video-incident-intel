@@ -22,6 +22,7 @@ export default function Footage({ onOpenVideo }: { onOpenVideo: (id: number) => 
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [provider, setProvider] = useState("gemini");
   const [runs, setRuns] = useState<Record<number, Run>>({});
   const [realFootage, setRealFootage] = useState<boolean | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -37,6 +38,7 @@ export default function Footage({ onOpenVideo }: { onOpenVideo: (id: number) => 
   useEffect(() => {
     refresh();
     api.sampleStatus().then((s) => setRealFootage(s.has_real_footage)).catch(() => {});
+    api.health().then((h) => setProvider(h.provider)).catch(() => {});
     api.profiles().then((p) => {
       setProfiles(p);
       if (p.length && !p.some((x) => x.profile === "Safety compliance")) setProfile(p[0].profile);
@@ -159,7 +161,8 @@ export default function Footage({ onOpenVideo }: { onOpenVideo: (id: number) => 
             <>
               <p className="text-sm font-medium">Drop a video here, or click to choose one</p>
               <p className="text-xs mt-1.5" style={{ color: "var(--ink-muted)" }}>
-                MP4, MOV, AVI, MKV or WebM · up to 500 MB · nothing is uploaded anywhere but this machine
+                MP4, MOV, AVI, MKV or WebM · up to 500 MB · the file stays on this machine; analysing it sends downscaled frames and your checks to{" "}
+                {provider === "ollama" ? "your Ollama server" : "Gemini"}
               </p>
               <div className="mt-4 flex items-center justify-center gap-2">
                 <Button variant="primary">Choose a file</Button>
