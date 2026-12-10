@@ -79,7 +79,8 @@ problem. *Measured after the build across four synthetic sample clips (30 fps):
 sampling at 1 fps dropped 96.5% of frames (50 of 1,446 kept), and the motion
 filter at its default threshold dropped a further 66% of those (17 of 50 sent),
 with a spread of 10% to 88% depending on how static the footage is. See the
-README for the table.*
+README for the table; `scripts/measure_filter.py` re-runs it on the pinned clips
+and saves `docs/filter-results.txt`.*
 
 ### Candidate free components
 

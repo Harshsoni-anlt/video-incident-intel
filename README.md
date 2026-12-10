@@ -101,9 +101,10 @@ downloads them (network, no account). After that
 `python scripts/measure_filter.py` prints this table offline, with no key. It
 ran at the default settings: 1 frame per second, motion threshold 0.02
 (`MOTION_THRESHOLD`), 12 frames per request. Every "Filter saved" figure below
-depends on that threshold. The counts are for the clips as I fetched them on
-1 Aug 2026. The fetch script takes the smallest shard listed at the time, so a
-later download can return different clips and different counts.
+depends on that threshold. The fetch script pins each clip to one shard at one
+dataset revision and checks its SHA-256, so a download gets the clips these
+counts were measured on. The script saves its run in
+[`docs/filter-results.txt`](docs/filter-results.txt).
 
 | Clip | Decoded | Sampled @1fps | Sent | Requests (filtered → baseline) | Filter saved |
 |---|---|---|---|---|---|
@@ -176,8 +177,8 @@ Two options, neither of which needs an account:
 
 ```bash
 python scripts/fetch_sample.py --list      # four scenarios
-python scripts/fetch_sample.py             # forklift near-miss, ~170 MB
-python scripts/fetch_sample.py --all       # one clip per scenario
+python scripts/fetch_sample.py             # forklift near-miss, 173 MB
+python scripts/fetch_sample.py --all       # one clip per scenario, 237 MB
 ```
 
 That pulls 1080p CCTV-view footage from NVIDIA's **PhysicalAI
