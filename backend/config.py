@@ -81,14 +81,16 @@ FRAME_LONG_EDGE = _int("FRAME_LONG_EDGE", 512)
 # --- Upload guard ---
 MAX_UPLOAD_MB = _int("MAX_UPLOAD_MB", 500)
 
-# On first run, analyse one clip automatically so the app opens showing the
-# product working rather than an empty dashboard. Costs one API call. Set to 0
-# for a clean install, or when running the tests.
+# On any start with no videos (the first run, or after you delete them all),
+# analyse one clip automatically so the app opens showing the product working
+# rather than an empty dashboard. Costs one API call. Set to 0 for a clean
+# install, or when running the tests.
 SEED_DEMO = os.getenv("SEED_DEMO", "1").lower() not in ("0", "false", "no", "off")
 
 # --- Routing incidents downstream ------------------------------------------
-# Optional. POST confirmed incidents as JSON to any endpoint — a ticketing
-# system, a Slack workflow, an automation runner, another app's ingest route.
+# Optional. When you press Send to webhook, POST incidents not sent yet as JSON
+# to any endpoint — a ticketing system, a Slack workflow, an automation runner,
+# another app's ingest route.
 # Deliberately generic: this project does not depend on, or know about, any
 # particular consumer. Empty = feature off.
 INCIDENT_WEBHOOK_URL = os.getenv("INCIDENT_WEBHOOK_URL", "")

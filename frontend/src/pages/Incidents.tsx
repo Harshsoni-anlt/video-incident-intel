@@ -70,7 +70,7 @@ export default function Incidents({ onOpenVideo }: { onOpenVideo: (id: number) =
             onClick={send}
             title={
               webhookReady
-                ? "POST these to the configured endpoint"
+                ? "POST incidents not sent yet, from every video and severity, to the configured endpoint"
                 : "Set INCIDENT_WEBHOOK_URL in .env to enable"
             }
           >

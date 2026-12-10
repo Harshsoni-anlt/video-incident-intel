@@ -59,7 +59,8 @@ def _demo_source() -> tuple[Path, str] | None:
 
 
 async def _seed_demo() -> None:
-    """Analyse one clip on first run so the app opens with a working dashboard.
+    """Analyse one clip on any start with no videos (the first run, or after
+    every video is deleted) so the app opens with a working dashboard.
 
     This is a real analysis, not fixtures — the descriptions and incidents on
     screen are genuine model output, and it costs one API call.
@@ -104,7 +105,7 @@ async def lifespan(_: FastAPI):
     db.init()
     ok, why = config.vision_ready()
     log.info("vision provider %s: %s", config.VISION_PROVIDER, "ready" if ok else why)
-    # Nothing analysed yet: prepare a demo so the first screen shows the product
+    # No videos yet: prepare a demo so the first screen shows the product
     # working instead of an empty state. Backgrounded so startup is not blocked.
     if config.SEED_DEMO and ok and not db.one("SELECT 1 AS x FROM videos LIMIT 1"):
         asyncio.create_task(_seed_demo())

@@ -32,7 +32,7 @@ const CAPABILITIES = [
   },
   {
     title: "Bring your own footage",
-    body: "Drag in an MP4 and point it at your own problem. The file stays on your machine. Sent to Gemini, or to your Ollama server if you set one: downscaled frames with timestamps, your checks and questions, and its own descriptions and answers.",
+    body: "Drag in an MP4 and point it at your own problem. The file stays on your machine. Sent to the vision model, Gemini or your own Ollama server: downscaled frames with timestamps, your checks and questions, and the model's descriptions and answers.",
     icon: "M5 20h14v-2H5zM12 4 6.5 9.5 7.9 10.9 11 7.8V16h2V7.8l3.1 3.1 1.4-1.4z",
   },
   {

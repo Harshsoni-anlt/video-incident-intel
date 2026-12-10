@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS runs (
   progress        REAL NOT NULL DEFAULT 0,
   frames_total    INTEGER DEFAULT 0,   -- frames in the source video
   frames_sampled  INTEGER DEFAULT 0,   -- after fps downsampling
-  frames_kept     INTEGER DEFAULT 0,   -- what this run sends: after the motion filter (filtered mode) and the frame cap (both modes)
+  frames_kept     INTEGER DEFAULT 0,   -- frames this run picks to send: after the motion filter (filtered mode) and the frame cap (both modes)
   api_calls       INTEGER DEFAULT 0,
   tokens_est      INTEGER DEFAULT 0,
   seconds_elapsed REAL DEFAULT 0,
