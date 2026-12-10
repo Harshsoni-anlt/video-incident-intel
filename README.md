@@ -53,8 +53,8 @@ by keyword. It has no test or recorded run in this repo yet.
   [further down](#measured-on-four-sample-clips).
 - **The test set is small and synthetic.** Every clip measured in this repo is
   synthetic and 30 seconds or shorter. Nothing here measures how often the
-  answers are right. One video sends at most 400 frames to the model, the 400
-  with the most motion, so a long quiet stretch can be left out.
+  answers are right. One analysis run sends at most 400 frames to the model, the
+  400 with the most motion, so a long quiet stretch can be left out.
 
 One camera, one user, no live streams. The rest is under
 [Honest limitations](#honest-limitations).
@@ -84,8 +84,8 @@ filter beyond 400 frames is cut to the 400 with the most motion.
   the last one seen, so a slow drift still accumulates past the threshold — and
   discards a frame whose mean change on a 64×64 greyscale copy is below the
   threshold (0.02 by default). It runs locally and makes no API calls.
-- **Batching** packs 12 frames into a single request, so a video makes at most
-  34 vision requests to Gemini, before retries.
+- **Batching** packs 12 frames into a single request, so one analysis run makes
+  at most 34 vision requests to Gemini, before retries.
 - **Low media resolution** costs 66 tokens per frame instead of 258.
 
 The app ships a **baseline mode** that skips the filter, so you can measure the
@@ -127,9 +127,9 @@ Combined, 1,446 frames became 17 on these clips. How much the filter drops
 depends on the video and on the threshold (0.02 by default).
 
 **So the app measures it for you.** The dashboard shows how many vision requests your
-runs actually made next to what sending every sampled frame would take, with no
+completed runs made next to what sending every sampled frame would take, with no
 400-frame cap — exact arithmetic on frames already counted, not a second set of
-API calls. When more than 400 frames survive the filter, part of that gap is the
+API calls. Failed runs and deleted videos are left out. When more than 400 frames survive the filter, part of that gap is the
 cap's doing, not the filter's. Baseline mode re-runs without the filter, up to
 the same cap. A re-run replaces the video's previous frames and incidents, so to
 compare outputs, export the incidents first or upload the video a second time.

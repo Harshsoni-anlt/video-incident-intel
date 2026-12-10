@@ -29,9 +29,9 @@ import httpx
 from . import analysis, config, db, pipeline
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-# httpx logs full request URLs at INFO, and Gemini takes its key as a query
-# parameter — so this would print the API key on every call, into any log file
-# or demo screen recording. Warnings still surface.
+# httpx logs every request URL at INFO. The Gemini key travels in a header, not
+# the URL, but INCIDENT_WEBHOOK_URL can itself be a secret, so httpx stays at
+# WARNING.
 logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger("video-incident-intel")
 
@@ -59,7 +59,8 @@ def _demo_source() -> tuple[Path, str] | None:
 
 
 async def _seed_demo() -> None:
-    """Analyse one clip on first run so the app opens with a working dashboard.
+    """Analyse one clip on any start with no videos (the first run, or after
+    every video is deleted) so the app opens with a working dashboard.
 
     This is a real analysis, not fixtures — the descriptions and incidents on
     screen are genuine model output, and it costs one API call.
@@ -104,7 +105,7 @@ async def lifespan(_: FastAPI):
     db.init()
     ok, why = config.vision_ready()
     log.info("vision provider %s: %s", config.VISION_PROVIDER, "ready" if ok else why)
-    # Nothing analysed yet: prepare a demo so the first screen shows the product
+    # No videos yet: prepare a demo so the first screen shows the product
     # working instead of an empty state. Backgrounded so startup is not blocked.
     if config.SEED_DEMO and ok and not db.one("SELECT 1 AS x FROM videos LIMIT 1"):
         asyncio.create_task(_seed_demo())
@@ -579,10 +580,10 @@ def stats() -> dict[str, Any]:
 
     sampled, sent = work.get("sampled", 0) or 0, work.get("sent", 0) or 0
 
-    # What the same runs would have cost with the filter switched off. This is
-    # exact arithmetic on frames we already counted, not an estimate and not a
-    # second set of API calls: the baseline sends every sampled frame, packed
-    # the same number per request.
+    # What the same runs would cost sending every sampled frame, with no motion
+    # filter and no frame cap, packed the same number per request. Exact
+    # arithmetic on frames already counted, not a second set of API calls.
+    # Baseline mode keeps the cap, so above 400 sampled frames it sends fewer.
     per_call = max(config.FRAMES_PER_CALL, 1)
     baseline_calls = sum(
         math.ceil((r["frames_sampled"] or 0) / per_call)
@@ -598,7 +599,8 @@ def stats() -> dict[str, Any]:
         "runs": work.get("runs", 0),
         "frames_sampled": sampled,
         "frames_sent": sent,
-        # The headline number: what the motion filter saved.
+        # The headline number: the share of sampled frames that completed runs
+        # did not send (motion filter or frame cap), summed per run.
         "frames_skipped_pct": round(100 * (1 - sent / sampled), 1) if sampled else 0,
         "api_calls": work.get("api_calls", 0),
         "tokens": work.get("tokens", 0),

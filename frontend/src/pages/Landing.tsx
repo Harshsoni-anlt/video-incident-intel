@@ -32,7 +32,7 @@ const CAPABILITIES = [
   },
   {
     title: "Bring your own footage",
-    body: "Drag in an MP4 and point it at your own problem. The file stays on your machine. Sent to Gemini: downscaled frames with timestamps, your checks and questions, and its own descriptions and answers.",
+    body: "Drag in an MP4 and point it at your own problem. The file stays on your machine. Sent to the vision model, Gemini or your own Ollama server: downscaled frames with timestamps, your checks and questions, and the model's descriptions and answers.",
     icon: "M5 20h14v-2H5zM12 4 6.5 9.5 7.9 10.9 11 7.8V16h2V7.8l3.1 3.1 1.4-1.4z",
   },
   {
@@ -293,7 +293,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
             depends on the video: it dropped 10% on ten seconds of continuous action and 88% on a
             mostly undisturbed aisle. Nothing longer than 30 seconds or filmed by a real camera has
             been measured; see the README for the table. The dashboard shows the requests your
-            runs made next to what sending every sampled frame would take, with no 400-frame cap.
+            completed runs made next to what sending every sampled frame would take, with no 400-frame cap.
           </p>
         </Reveal>
       </section>
@@ -345,7 +345,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
             <p className="mt-3 leading-relaxed" style={{ color: "var(--ink-2)" }}>
               Write the question, say what kind of answer you expect, and say what counts as a
               problem. That's the whole configuration. It gets asked of every frame sent to the
-              model, at most 400 a video, and a trip at confidence 0.55 or above opens an incident.
+              model, at most 400 a run, and a trip at confidence 0.55 or above opens an incident.
             </p>
             <ul className="mt-5 space-y-2.5 text-sm" style={{ color: "var(--ink-2)" }}>
               {[

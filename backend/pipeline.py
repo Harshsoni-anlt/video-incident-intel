@@ -3,7 +3,8 @@
 
 This is where the money is saved. Ten hours of CCTV at 30 fps is ~1.1M frames.
 Sampling at 1 fps cuts that to 36k. Dropping frames where nothing moved cuts it
-again to a few hundred — and only those reach the vision model.
+again, and MAX_FRAMES (400 by default) caps what one run sends to the vision
+model. Baseline mode skips the motion test but keeps the cap.
 
 OpenCV ships its own ffmpeg libraries, so nothing needs to be installed system
 wide for this to run.
@@ -132,7 +133,7 @@ def extract(
                 score = float(np.abs(small - prev_small).mean())
 
             if not keep_every_frame and score < motion_threshold:
-                continue                          # nothing changed: never leaves this machine
+                continue                          # nothing changed: not sent in this run
 
             # Compare against the last frame we *kept*, not the last one we
             # looked at, so a slow drift eventually accumulates past the
@@ -224,7 +225,7 @@ if __name__ == "__main__":
     assert frames == sorted(frames, key=lambda f: f.ts_s), "frames out of order"
 
     every, stats2 = extract(clip, sample_fps=1.0, keep_every_frame=True)
-    assert stats2["frames_kept"] == 20, "baseline mode must keep every sampled frame"
+    assert stats2["frames_kept"] == 20, "baseline mode must keep every sampled frame below the cap"
     assert len(frames) < len(every), "filtered mode should send fewer frames than the baseline"
 
     capped, _ = extract(clip, sample_fps=15.0, motion_threshold=0.0, max_frames=5)

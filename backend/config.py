@@ -65,9 +65,10 @@ OLLAMA_VISION_MODEL = os.getenv("OLLAMA_VISION_MODEL", "moondream")
 # Sample this often. CCTV at 30fps is 30x more frames than anyone needs.
 SAMPLE_FPS = _float("SAMPLE_FPS", 1.0)
 # Mean absolute pixel difference (0-1) below which a frame is considered
-# "nothing changed" and never reaches the model. This is the cost lever.
+# "nothing changed" and is not sent in filtered mode; baseline mode skips this
+# test (MAX_FRAMES still applies). This is the cost lever.
 MOTION_THRESHOLD = _float("MOTION_THRESHOLD", 0.02)
-# Never send more than this many frames from one video, whatever the filter says.
+# Never send more than this many frames in one analysis run, whatever the filter says.
 MAX_FRAMES = _int("MAX_FRAMES", 400)
 # Frames per vision request. Gemini allows thousands; batching is what keeps us
 # inside the free tier's requests-per-day cap.
@@ -80,14 +81,16 @@ FRAME_LONG_EDGE = _int("FRAME_LONG_EDGE", 512)
 # --- Upload guard ---
 MAX_UPLOAD_MB = _int("MAX_UPLOAD_MB", 500)
 
-# On first run, analyse one clip automatically so the app opens showing the
-# product working rather than an empty dashboard. Costs one API call. Set to 0
-# for a clean install, or when running the tests.
+# On any start with no videos (the first run, or after you delete them all),
+# analyse one clip automatically so the app opens showing the product working
+# rather than an empty dashboard. Costs one API call. Set to 0 for a clean
+# install, or when running the tests.
 SEED_DEMO = os.getenv("SEED_DEMO", "1").lower() not in ("0", "false", "no", "off")
 
 # --- Routing incidents downstream ------------------------------------------
-# Optional. POST confirmed incidents as JSON to any endpoint — a ticketing
-# system, a Slack workflow, an automation runner, another app's ingest route.
+# Optional. When you press Send to webhook, POST incidents not sent yet as JSON
+# to any endpoint — a ticketing system, a Slack workflow, an automation runner,
+# another app's ingest route.
 # Deliberately generic: this project does not depend on, or know about, any
 # particular consumer. Empty = feature off.
 INCIDENT_WEBHOOK_URL = os.getenv("INCIDENT_WEBHOOK_URL", "")
