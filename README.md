@@ -61,9 +61,9 @@ One camera, one user, no live streams. The rest is under
 
 ## Why this is not just "send the video to a vision model"
 
-Ten hours of CCTV at 30 fps is 1.1 million frames. Sending them all is
-impossible on a free tier and pointless besides — a warehouse aisle at 3am is
-the same frame ten thousand times.
+Ten hours of CCTV at 30 fps is 1,080,000 frames. Sending them all at 12 frames
+a request would take 90,000 requests, and most of it would be wasted: a quiet
+aisle at 3am is the same frame over and over.
 
 So the work is deciding **what to send**. The figures in this diagram are
 arithmetic for that hypothetical ten-hour, 30 fps video at the default
@@ -84,7 +84,7 @@ filter beyond 400 frames is cut to the 400 with the most motion.
 - **The motion filter** compares each frame against the last one *kept* — not
   the last one seen, so a slow drift still accumulates past the threshold — and
   discards anything where nothing changed. It runs locally on a 64×64 greyscale
-  copy and costs nothing.
+  copy, so it makes no API calls.
 - **Batching** packs 12 frames into a single request. Free tiers cap *requests
   per day* far more tightly than tokens, so this is what makes long footage
   affordable at all.
@@ -122,12 +122,12 @@ later download can return different clips and different counts.
 - **The motion filter is content-dependent.** Across these four clips it removed
   a further 66% of what survived sampling — but the spread is 10% to 88%. The
   near-miss clip is ten seconds of continuous action with nothing static to
-  drop; the collision clip is mostly an undisturbed aisle. Real overnight CCTV
-  looks far more like the second than the first.
+  drop; the collision clip is mostly an undisturbed aisle. Nothing longer than
+  30 seconds or filmed by a real camera has been measured.
 
-Combined, 1,446 frames became 17. But the honest way to read this is that the
-guaranteed part is the sampling, and the filter is a multiplier whose value
-depends entirely on how much of your footage is nothing happening.
+Combined, 1,446 frames became 17 on these clips. The sampling share follows
+from the frame rates. The filter's share depends on the threshold and on how
+much of the video stays unchanged from one kept frame to the next.
 
 **So the app measures it for you.** The dashboard shows how many vision requests your
 runs actually made next to how many they would have made with the filter off —
