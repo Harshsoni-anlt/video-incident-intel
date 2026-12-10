@@ -184,6 +184,54 @@ def keys_go_only_to_gemini() -> None:
     print("ok — the Gemini key goes to Gemini only, never to the Ollama server")
 
 
+def demo_seeds_once() -> None:
+    """The demo sends frames on a new install's first start, and never again:
+    not on a restart after every video is deleted."""
+    from backend import app as app_module, config
+
+    calls: list[int] = []
+
+    async def fake_seed() -> None:
+        pass
+
+    def count() -> object:
+        calls.append(1)
+        return fake_seed()
+
+    saved = config.SEED_DEMO, config.VISION_PROVIDER, config.GEMINI_API_KEY, app_module._seed_demo
+    config.SEED_DEMO, config.VISION_PROVIDER, config.GEMINI_API_KEY = True, "gemini", "test-key-not-real"
+    app_module._seed_demo = count
+    db = app_module.db
+    try:
+        db.init()
+        assert not db.one("SELECT 1 AS x FROM videos LIMIT 1"), "this check needs an empty library"
+
+        # An install that has held a video (main() added and deleted one), with
+        # no marker yet, as after upgrading: marked, never seeded.
+        if not db.one("SELECT 1 AS x FROM sqlite_sequence WHERE name='videos'"):
+            db.execute("INSERT INTO sqlite_sequence (name, seq) VALUES ('videos', 1)")
+        app_module.DEMO_MARKER.unlink(missing_ok=True)
+        with TestClient(app):
+            pass
+        assert calls == [] and app_module.DEMO_MARKER.exists(), "an install that has held a video must not seed"
+
+        # A new install: seeds once, then a restart with no videos sends nothing.
+        db.execute("DELETE FROM sqlite_sequence WHERE name='videos'")
+        app_module.DEMO_MARKER.unlink()
+        with TestClient(app):
+            pass
+        assert calls == [1], f"a new install must seed the demo once, got {len(calls)}"
+        assert app_module.DEMO_MARKER.exists()
+
+        with TestClient(app):                     # restart: no videos, marker present
+            pass
+        assert calls == [1], "a restart with no videos must not seed, or send, again"
+    finally:
+        config.SEED_DEMO, config.VISION_PROVIDER, config.GEMINI_API_KEY, app_module._seed_demo = saved
+    print("ok — the demo seeds once, and a restart with no videos sends nothing")
+
+
 if __name__ == "__main__":
     main()
+    demo_seeds_once()
     keys_go_only_to_gemini()

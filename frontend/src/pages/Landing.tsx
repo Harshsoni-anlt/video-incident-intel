@@ -216,7 +216,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
                 Open the app →
               </button>
               <span className="text-xs" style={{ color: "var(--ink-muted)" }}>
-                With a key set, one clip is analysed on first start
+                With Gemini or Ollama set up, one clip is analysed on first start
               </span>
             </div>
           </div>
@@ -409,7 +409,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
                 Point it at your own footage.
               </h2>
               <p className="mt-3 max-w-xl mx-auto leading-relaxed" style={{ color: "var(--ink-2)" }}>
-                With a key set, one clip is analysed on first start. When you want to try it
+                With Gemini or Ollama set up, one clip is analysed on first start. When you want to try it
                 properly, drag in your own video and write your own checks.
               </p>
               <button

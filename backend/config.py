@@ -81,10 +81,11 @@ FRAME_LONG_EDGE = _int("FRAME_LONG_EDGE", 512)
 # --- Upload guard ---
 MAX_UPLOAD_MB = _int("MAX_UPLOAD_MB", 500)
 
-# On any start with no videos (the first run, or after you delete them all),
-# analyse one clip automatically so the app opens showing the product working
-# rather than an empty dashboard. Costs one API call. Set to 0 for a clean
-# install, or when running the tests.
+# Once, on the first start with a vision model set up and a library that has
+# never held a video, analyse one clip automatically so the app opens showing
+# the product working rather than an empty dashboard. It does not run again
+# after the user deletes it (app.py, DEMO_MARKER). Costs one API call. Set to 0
+# for a clean install, or when running the tests.
 SEED_DEMO = os.getenv("SEED_DEMO", "1").lower() not in ("0", "false", "no", "off")
 
 # --- Routing incidents downstream ------------------------------------------

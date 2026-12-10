@@ -58,9 +58,15 @@ def _demo_source() -> tuple[Path, str] | None:
     return best, best.name
 
 
+# Written when the demo is seeded, or when the app starts on a database that has
+# ever held a video, so the demo runs at most once per data folder. To see it
+# again, press Use a sample clip (Use a test pattern before footage is fetched)
+# on the Footage page, then Analyse.
+DEMO_MARKER = config.DATA_DIR / ".demo-seeded"
+
+
 async def _seed_demo() -> None:
-    """Analyse one clip on any start with no videos (the first run, or after
-    every video is deleted) so the app opens with a working dashboard.
+    """Analyse one clip, once, so a new install opens with a working dashboard.
 
     This is a real analysis, not fixtures — the descriptions and incidents on
     screen are genuine model output, and it costs one API call.
@@ -105,10 +111,21 @@ async def lifespan(_: FastAPI):
     db.init()
     ok, why = config.vision_ready()
     log.info("vision provider %s: %s", config.VISION_PROVIDER, "ready" if ok else why)
-    # No videos yet: prepare a demo so the first screen shows the product
-    # working instead of an empty state. Backgrounded so startup is not blocked.
-    if config.SEED_DEMO and ok and not db.one("SELECT 1 AS x FROM videos LIMIT 1"):
-        asyncio.create_task(_seed_demo())
+    # Prepare a demo once, so a new install's first screen shows the product
+    # working instead of an empty state. The marker stops it running again, and
+    # sending frames nobody asked for, after the user deletes every video.
+    # Backgrounded so startup is not blocked.
+    if config.SEED_DEMO:
+        try:
+            # sqlite_sequence keeps the videos row after every video is deleted,
+            # so an install that has ever held one counts as in use and never seeds.
+            if db.one("SELECT 1 AS x FROM sqlite_sequence WHERE name='videos'"):
+                DEMO_MARKER.touch()
+            elif ok and not DEMO_MARKER.exists():
+                DEMO_MARKER.touch()
+                asyncio.create_task(_seed_demo())
+        except OSError as e:                     # read-only DATA_DIR: start, but do not seed
+            log.warning("could not write %s (%s); the demo will not run", DEMO_MARKER, e)
     yield
 
 
