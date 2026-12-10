@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Fetch one real warehouse clip from NVIDIA's PhysicalAI SDG-Warehouse dataset.
+"""Fetch one synthetic warehouse clip from NVIDIA's PhysicalAI SDG-Warehouse dataset.
 
 The dataset is 18 TiB and its shards are 1-5 GB each, but they are WebDataset
 tars — sequential, so we can stream one and stop as soon as the first clip is
