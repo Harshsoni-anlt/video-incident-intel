@@ -30,7 +30,8 @@ from . import analysis, config, db, pipeline
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 # httpx logs every request URL at INFO. The Gemini key travels in a header, not
-# the URL, so this is noise rather than a leak. Warnings still surface.
+# the URL, but INCIDENT_WEBHOOK_URL can itself be a secret, so httpx stays at
+# WARNING.
 logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger("video-incident-intel")
 

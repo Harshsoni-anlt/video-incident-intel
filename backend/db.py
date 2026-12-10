@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """SQLite storage. Plain stdlib sqlite3 — one file, no server, no ORM.
 
-Schema in one sentence: a *video* gets an analysis *run*; a run keeps the
-*frames* it sends to the model; each frame is scored against the
+Schema in one sentence: a *video* gets an analysis *run*; a run stores the
+*frames* it picks to send (a re-run of the video replaces them); each frame is scored against the
 *checks* the user defined, producing *observations*; observations that trip a
 severity threshold become *incidents*.
 """
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS runs (
   progress        REAL NOT NULL DEFAULT 0,
   frames_total    INTEGER DEFAULT 0,   -- frames in the source video
   frames_sampled  INTEGER DEFAULT 0,   -- after fps downsampling
-  frames_kept     INTEGER DEFAULT 0,   -- after the motion filter and the frame cap: what this run sends
+  frames_kept     INTEGER DEFAULT 0,   -- what this run sends: after the motion filter (filtered mode) and the frame cap (both modes)
   api_calls       INTEGER DEFAULT 0,
   tokens_est      INTEGER DEFAULT 0,
   seconds_elapsed REAL DEFAULT 0,

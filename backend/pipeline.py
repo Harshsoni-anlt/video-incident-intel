@@ -225,7 +225,7 @@ if __name__ == "__main__":
     assert frames == sorted(frames, key=lambda f: f.ts_s), "frames out of order"
 
     every, stats2 = extract(clip, sample_fps=1.0, keep_every_frame=True)
-    assert stats2["frames_kept"] == 20, "baseline mode must keep every sampled frame"
+    assert stats2["frames_kept"] == 20, "baseline mode must keep every sampled frame below the cap"
     assert len(frames) < len(every), "filtered mode should send fewer frames than the baseline"
 
     capped, _ = extract(clip, sample_fps=15.0, motion_threshold=0.0, max_frames=5)

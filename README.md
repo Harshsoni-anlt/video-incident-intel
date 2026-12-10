@@ -127,9 +127,9 @@ Combined, 1,446 frames became 17 on these clips. How much the filter drops
 depends on the video and on the threshold (0.02 by default).
 
 **So the app measures it for you.** The dashboard shows how many vision requests your
-runs actually made next to what sending every sampled frame would take, with no
+completed runs made next to what sending every sampled frame would take, with no
 400-frame cap — exact arithmetic on frames already counted, not a second set of
-API calls. When more than 400 frames survive the filter, part of that gap is the
+API calls. Failed runs and deleted videos are left out. When more than 400 frames survive the filter, part of that gap is the
 cap's doing, not the filter's. Baseline mode re-runs without the filter, up to
 the same cap. A re-run replaces the video's previous frames and incidents, so to
 compare outputs, export the incidents first or upload the video a second time.
