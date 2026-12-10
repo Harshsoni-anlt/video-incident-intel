@@ -62,8 +62,7 @@ One camera, one user, no live streams. The rest is under
 ## Why this is not just "send the video to a vision model"
 
 Ten hours of CCTV at 30 fps is 1,080,000 frames. Sending them all at 12 frames
-a request would take 90,000 requests, and most of it would be wasted: a quiet
-aisle at 3am is the same frame over and over.
+a request would take 90,000 requests.
 
 So the work is deciding **what to send**. The figures in this diagram are
 arithmetic for that hypothetical ten-hour, 30 fps video at the default
@@ -74,7 +73,7 @@ video, ten hours at 30 fps      1,080,000 frames
   ──▶ sample at 1 fps           36,000 frames
   ──▶ motion filter             depends on the footage (not computed here)
   ──▶ cap (MAX_FRAMES = 400)    at most 400 frames, the ones with the most motion
-  ──▶ batch 12 per request      at most 34 requests to the vision model
+  ──▶ batch 12 per request      at most 34 requests to the vision model, before retries
 ```
 
 The 400 is a hard cap, not something the filter produces. Whatever passes the
@@ -83,16 +82,15 @@ filter beyond 400 frames is cut to the 400 with the most motion.
 - **Sampling** at 1 fps drops 97% of a 30 fps video's frames before anything looks at them.
 - **The motion filter** compares each frame against the last one *kept* — not
   the last one seen, so a slow drift still accumulates past the threshold — and
-  discards anything where nothing changed. It runs locally on a 64×64 greyscale
-  copy, so it makes no API calls.
-- **Batching** packs 12 frames into a single request. Free tiers cap *requests
-  per day* far more tightly than tokens, so this is what makes long footage
-  affordable at all.
+  discards a frame whose mean change on a 64×64 greyscale copy is below the
+  threshold (0.02 by default). It runs locally and makes no API calls.
+- **Batching** packs 12 frames into a single request, so a video makes at most
+  34 requests, before retries.
 - **Low media resolution** costs 66 tokens per frame instead of 258.
 
-The app ships a **baseline mode** that skips the filter and describes every
-sampled frame, so the saving is a number you can measure rather than a claim in
-a README.
+The app ships a **baseline mode** that skips the filter, so you can measure the
+saving on your own video. It keeps the 400-frame cap: when more than 400 frames
+are sampled, it describes the 400 with the most motion.
 
 ### Measured on four sample clips
 
@@ -125,15 +123,16 @@ later download can return different clips and different counts.
   drop; the collision clip is mostly an undisturbed aisle. Nothing longer than
   30 seconds or filmed by a real camera has been measured.
 
-Combined, 1,446 frames became 17 on these clips. The sampling share follows
-from the frame rates. The filter's share depends on the threshold and on how
-much of the video stays unchanged from one kept frame to the next.
+Combined, 1,446 frames became 17 on these clips. How much the filter drops
+depends on the video and on the threshold: it drops a sampled frame whose mean
+change from the last kept frame is below 0.02.
 
 **So the app measures it for you.** The dashboard shows how many vision requests your
-runs actually made next to how many they would have made with the filter off —
-exact arithmetic on frames already counted, not a second set of API calls. There
-is also a baseline mode that genuinely re-runs without the filter if you want to
-compare the outputs and not just the cost.
+runs actually made next to what sending every sampled frame would take, with no
+400-frame cap — exact arithmetic on frames already counted, not a second set of
+API calls. When more than 400 frames survive the filter, part of that gap is the
+cap's doing, not the filter's. Baseline mode re-runs without the filter, up to
+the same cap, if you want to compare the outputs and not just the counts.
 
 ## What it does
 
@@ -194,8 +193,9 @@ zero on it, and the app says so rather than letting you conclude it is broken.
 ## Honest limitations
 
 - **It reads frames, not motion.** Sampling at 1 fps means an event shorter than
-  about a second can fall between frames. Lower `SAMPLE_FPS` if that matters,
-  and pay for it.
+  about a second can fall between frames. Raise `SAMPLE_FPS` if that matters.
+  Requests stay at most 34 a video, so on a long video the 400-frame cap then
+  keeps a smaller share of the sampled frames.
 - **A vision model is not a safety certification.** It miscounts in clutter and
   it is confident when it is wrong. Every answer sits next to the frame it came
   from precisely so you can check it.
