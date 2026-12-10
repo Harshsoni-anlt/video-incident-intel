@@ -85,7 +85,7 @@ filter beyond 400 frames is cut to the 400 with the most motion.
   discards a frame whose mean change on a 64×64 greyscale copy is below the
   threshold (0.02 by default). It runs locally and makes no API calls.
 - **Batching** packs 12 frames into a single request, so a video makes at most
-  34 requests, before retries.
+  34 vision requests to Gemini, before retries.
 - **Low media resolution** costs 66 tokens per frame instead of 258.
 
 The app ships a **baseline mode** that skips the filter, so you can measure the
@@ -124,15 +124,15 @@ later download can return different clips and different counts.
   30 seconds or filmed by a real camera has been measured.
 
 Combined, 1,446 frames became 17 on these clips. How much the filter drops
-depends on the video and on the threshold: it drops a sampled frame whose mean
-change from the last kept frame is below 0.02.
+depends on the video and on the threshold (0.02 by default).
 
 **So the app measures it for you.** The dashboard shows how many vision requests your
 runs actually made next to what sending every sampled frame would take, with no
 400-frame cap — exact arithmetic on frames already counted, not a second set of
 API calls. When more than 400 frames survive the filter, part of that gap is the
 cap's doing, not the filter's. Baseline mode re-runs without the filter, up to
-the same cap, if you want to compare the outputs and not just the counts.
+the same cap. A re-run replaces the video's previous frames and incidents, so to
+compare outputs, export the incidents first or upload the video a second time.
 
 ## What it does
 
@@ -194,8 +194,8 @@ zero on it, and the app says so rather than letting you conclude it is broken.
 
 - **It reads frames, not motion.** Sampling at 1 fps means an event shorter than
   about a second can fall between frames. Raise `SAMPLE_FPS` if that matters.
-  Requests stay at most 34 a video, so on a long video the 400-frame cap then
-  keeps a smaller share of the sampled frames.
+  The 400-frame cap still applies, so when more than 400 frames pass the filter
+  it keeps a smaller share of the sampled frames.
 - **A vision model is not a safety certification.** It miscounts in clutter and
   it is confident when it is wrong. Every answer sits next to the frame it came
   from precisely so you can check it.
