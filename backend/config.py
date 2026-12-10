@@ -8,10 +8,7 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# The repo's own .env wins; 10_repos/.env is a convenience fallback so the
-# keys already on this machine work without being copied around.
 load_dotenv(ROOT / ".env")
-load_dotenv(ROOT.parent / ".env")
 
 
 def _int(name: str, default: int) -> int:
