@@ -34,10 +34,13 @@ class VisionError(RuntimeError):
 # --- HTTP with retry ------------------------------------------------------
 
 async def _post(client: httpx.AsyncClient, url: str, payload: dict) -> dict:
+    """POST to Gemini. The only place the Gemini key is attached: the Ollama
+    calls share the client, and must not carry it to OLLAMA_BASE_URL."""
+    headers = {"x-goog-api-key": config.GEMINI_API_KEY} if config.GEMINI_API_KEY else None
     last = ""
     for attempt in range(_MAX_RETRIES):
         try:
-            r = await client.post(url, json=payload)
+            r = await client.post(url, json=payload, headers=headers)
         except httpx.RequestError as e:
             last = f"network error: {e}"
         else:
@@ -129,8 +132,7 @@ def _gemini_url(model: str, method: str) -> str:
 
 
 def _client() -> httpx.AsyncClient:
-    headers = {"x-goog-api-key": config.GEMINI_API_KEY} if config.GEMINI_API_KEY else {}
-    return httpx.AsyncClient(timeout=_TIMEOUT, headers=headers)
+    return httpx.AsyncClient(timeout=_TIMEOUT)
 
 
 async def _gemini_frames(

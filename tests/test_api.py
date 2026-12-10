@@ -137,5 +137,53 @@ def main() -> None:
     print("ok — API surface, upload guards, path confinement and check CRUD all behave")
 
 
+def keys_go_only_to_gemini() -> None:
+    """The Gemini key must reach Gemini and nothing else, on every path that
+    makes a request: analysing frames, Ask, and embeddings."""
+    import asyncio
+
+    import httpx
+
+    from backend import config, vision
+
+    seen: list[tuple[str, str | None]] = []
+
+    def answer(req: httpx.Request) -> httpx.Response:
+        seen.append((req.url.host, req.headers.get("x-goog-api-key")))
+        if "generativelanguage" in req.url.host:
+            body = {"candidates": [{"content": {"parts": [{"text": "[]"}]}}], "embeddings": []}
+        else:
+            body = {"response": "{}"}
+        return httpx.Response(200, json=body)
+
+    # Swap only the transport, so the app's own client and headers are under test.
+    class Mocked(httpx.AsyncClient):
+        def __init__(self, **kw):
+            super().__init__(transport=httpx.MockTransport(answer), **kw)
+
+    saved = config.VISION_PROVIDER, config.GEMINI_API_KEY, httpx.AsyncClient
+    httpx.AsyncClient = Mocked
+    config.GEMINI_API_KEY = "test-key-not-real"
+    frame = [(0.0, b"\xff\xd8\xff\xd9")]
+    try:
+        config.VISION_PROVIDER = "ollama"
+        asyncio.run(vision.analyse_frames(frame, []))
+        asyncio.run(vision.compose("q"))
+        asyncio.run(vision.embed(["t"]))
+        assert len(seen) == 2 and all(key is None for _, key in seen), f"the Gemini key went to Ollama: {seen}"
+
+        seen.clear()
+        config.VISION_PROVIDER = "gemini"
+        asyncio.run(vision.analyse_frames(frame, []))
+        asyncio.run(vision.compose("q"))
+        asyncio.run(vision.embed(["t"]))
+        assert len(seen) == 3 and all(host == "generativelanguage.googleapis.com" and key == "test-key-not-real"
+                                      for host, key in seen), seen
+    finally:
+        config.VISION_PROVIDER, config.GEMINI_API_KEY, httpx.AsyncClient = saved
+    print("ok — the Gemini key goes to Gemini only, never to the Ollama server")
+
+
 if __name__ == "__main__":
     main()
+    keys_go_only_to_gemini()
