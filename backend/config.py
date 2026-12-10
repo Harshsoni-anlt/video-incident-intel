@@ -68,7 +68,7 @@ SAMPLE_FPS = _float("SAMPLE_FPS", 1.0)
 # "nothing changed" and is not sent in filtered mode; baseline mode skips this
 # test (MAX_FRAMES still applies). This is the cost lever.
 MOTION_THRESHOLD = _float("MOTION_THRESHOLD", 0.02)
-# Never send more than this many frames from one video, whatever the filter says.
+# Never send more than this many frames in one analysis run, whatever the filter says.
 MAX_FRAMES = _int("MAX_FRAMES", 400)
 # Frames per vision request. Gemini allows thousands; batching is what keeps us
 # inside the free tier's requests-per-day cap.

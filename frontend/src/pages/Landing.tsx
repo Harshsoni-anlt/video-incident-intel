@@ -345,7 +345,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
             <p className="mt-3 leading-relaxed" style={{ color: "var(--ink-2)" }}>
               Write the question, say what kind of answer you expect, and say what counts as a
               problem. That's the whole configuration. It gets asked of every frame sent to the
-              model, at most 400 a video, and a trip at confidence 0.55 or above opens an incident.
+              model, at most 400 a run, and a trip at confidence 0.55 or above opens an incident.
             </p>
             <ul className="mt-5 space-y-2.5 text-sm" style={{ color: "var(--ink-2)" }}>
               {[

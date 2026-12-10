@@ -53,8 +53,8 @@ by keyword. It has no test or recorded run in this repo yet.
   [further down](#measured-on-four-sample-clips).
 - **The test set is small and synthetic.** Every clip measured in this repo is
   synthetic and 30 seconds or shorter. Nothing here measures how often the
-  answers are right. One video sends at most 400 frames to the model, the 400
-  with the most motion, so a long quiet stretch can be left out.
+  answers are right. One analysis run sends at most 400 frames to the model, the
+  400 with the most motion, so a long quiet stretch can be left out.
 
 One camera, one user, no live streams. The rest is under
 [Honest limitations](#honest-limitations).
@@ -84,8 +84,8 @@ filter beyond 400 frames is cut to the 400 with the most motion.
   the last one seen, so a slow drift still accumulates past the threshold — and
   discards a frame whose mean change on a 64×64 greyscale copy is below the
   threshold (0.02 by default). It runs locally and makes no API calls.
-- **Batching** packs 12 frames into a single request, so a video makes at most
-  34 vision requests to Gemini, before retries.
+- **Batching** packs 12 frames into a single request, so one analysis run makes
+  at most 34 vision requests to Gemini, before retries.
 - **Low media resolution** costs 66 tokens per frame instead of 258.
 
 The app ships a **baseline mode** that skips the filter, so you can measure the
