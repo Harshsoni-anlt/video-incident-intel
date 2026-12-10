@@ -194,7 +194,7 @@ export default function Footage({ onOpenVideo }: { onOpenVideo: (id: number) => 
         </div>
 
         <div className="grid sm:grid-cols-2 gap-4 mt-5">
-          <Field label="Check profile" hint="Which set of questions to ask of every frame">
+          <Field label="Check profile" hint="Which set of questions to ask of every frame sent to the model">
             <select
               value={profile}
               onChange={(e) => setProfile(e.target.value)}

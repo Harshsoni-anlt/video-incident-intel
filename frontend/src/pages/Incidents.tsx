@@ -53,7 +53,7 @@ export default function Incidents({ onOpenVideo }: { onOpenVideo: (id: number) =
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Incidents</h1>
           <p className="text-sm mt-0.5" style={{ color: "var(--ink-muted)" }}>
-            Filed automatically when a check trips with enough confidence. Consecutive frames are
+            Filed automatically when a check trips at confidence 0.55 or above, a fixed cut-off. Consecutive frames are
             merged into one event.
           </p>
         </div>

@@ -87,7 +87,8 @@ filter beyond 400 frames is cut to the 400 with the most motion.
   threshold (0.02 by default). It runs locally and makes no API calls.
 - **Batching** packs 12 frames into a single request, so one analysis run makes
   at most 34 vision requests to Gemini, before retries.
-- **Low media resolution** costs 66 tokens per frame instead of 258.
+- **Low media resolution** (`MEDIA_RESOLUTION`) makes each frame cost fewer
+  tokens. The dashboard shows the token count Gemini reports for each run.
 
 The app ships a **baseline mode** that skips the filter, so you can measure the
 saving on your own video. It keeps the 400-frame cap: when more than 400 frames
@@ -144,7 +145,7 @@ time.
 |---|---|
 | **Bring your own video** | Drag in an MP4. The file stays on your machine. Sent to Gemini: downscaled frames with timestamps, your checks and questions, and the model's own descriptions and answers. |
 | **Write your own checks** | A check is a plain-language question plus the kind of answer it expects (yes/no, a count, one of a list, free text). Group them into profiles and pick one per run. |
-| **Automatic incidents** | A check that trips with enough confidence files an incident with the frame attached. Consecutive trips are merged, so an eight-second near-miss is one incident, not eight. |
+| **Automatic incidents** | A check that trips at confidence 0.55 or above (a fixed cut-off, not tuned on data) files an incident with the frame attached. Consecutive trips are merged, so an eight-second near-miss is one incident, not eight. |
 | **Ask anything** | Free-text questions run over the indexed frame descriptions. Answers cite the timestamps they came from, and clicking one seeks the player there. |
 | **Dashboard** | Frames skipped, vision requests made (retries not counted), incidents by severity, which checks fire most often. |
 | **Opens on a working demo** | The first start with Gemini or Ollama set up analyses one clip in the background, once, so the first screen shows the product working instead of an empty state. It does not run again after you delete it. `SEED_DEMO=0` turns it off. |

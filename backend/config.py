@@ -74,7 +74,7 @@ MAX_FRAMES = _int("MAX_FRAMES", 400)
 # allows thousands; batching is what keeps us inside the free tier's
 # requests-per-day cap.
 FRAMES_PER_CALL = _int("FRAMES_PER_CALL", 12)
-# Gemini charges 66 tokens/frame at low media resolution vs 258 at default.
+# Low media resolution makes each frame cost fewer tokens than the default.
 MEDIA_RESOLUTION = os.getenv("MEDIA_RESOLUTION", "MEDIA_RESOLUTION_LOW")
 # Long edge, in pixels, of frames sent to the model and stored as thumbnails.
 FRAME_LONG_EDGE = _int("FRAME_LONG_EDGE", 512)
