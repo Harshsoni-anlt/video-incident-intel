@@ -39,6 +39,8 @@ four) rather than the whole shard.
 
 ## No download at all
 
-Press **Use a sample clip** in the app. It generates a synthetic warehouse scene
-locally — static shelving, a stock level that changes, and a moving vehicle —
-which is enough to watch the whole pipeline run end to end.
+Press **Use a sample clip** in the app. It generates an abstract test pattern
+locally: coloured rectangles on a dark background, with a row of fixed blocks,
+small boxes that go from three to six at 10 seconds, and one block that moves
+across between 5 and 15 seconds. No people and nothing realistic, but enough to
+watch the whole pipeline run end to end.

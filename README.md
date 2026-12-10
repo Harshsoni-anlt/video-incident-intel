@@ -190,9 +190,10 @@ The footage is **fully synthetic**, rendered in Isaac Sim: no real people, no
 privacy question, no consent to chase. Licensed OpenMDW 1.1 — see [NOTICE](NOTICE).
 
 Once a clip is downloaded, **Use a sample clip** in the app hands you that.
-With nothing downloaded it generates an abstract test pattern instead — enough
-to prove the pipeline runs, but questions about people or stock will answer
-zero on it, and the app says so rather than letting you conclude it is broken.
+With nothing downloaded it generates an abstract test pattern instead:
+coloured rectangles, one of them moving, no people. That is enough to prove the
+pipeline runs, but questions about people will answer zero on it, and the app
+says so rather than letting you conclude it is broken.
 
 ## Honest limitations
 

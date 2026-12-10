@@ -157,7 +157,7 @@ export const api = {
   videos: () => req<Video[]>("/videos"),
   video: (id: number) => req<Video & { runs: Run[] }>(`/videos/${id}`),
   deleteVideo: (id: number) => req<{ deleted: number }>(`/videos/${id}`, { method: "DELETE" }),
-  createSample: () => req<Video & { synthetic: boolean }>("/videos/sample", { method: "POST" }),
+  createSample: () => req<Video & { test_pattern: boolean }>("/videos/sample", { method: "POST" }),
   sampleStatus: () =>
     req<{ has_sample_clip: boolean; name: string | null; fetch_command: string }>("/sample-status"),
   upload: (file: File) => {
