@@ -37,7 +37,7 @@ const CAPABILITIES = [
   },
   {
     title: "Runs on a laptop",
-    body: "No GPU and no vector database. By default it needs a Gemini API key, and it was built against the free tier. The code can also call a local Ollama model, a path with no test or recorded run yet.",
+    body: "No GPU and no vector database. By default it needs a Gemini API key, and it was built against the free tier. The code can also call a local Ollama model, a path not yet tested against a real Ollama server or recorded.",
     icon: "M4 6h16v10H4zm-2 12h20v2H2zM6 8v6h12V8z",
   },
 ];
@@ -292,8 +292,8 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
             Sampling follows from the two frame rates, so a 15 fps clip loses less. The filter
             depends on the video: it dropped 10% on ten seconds of continuous action and 88% on a
             mostly undisturbed aisle. Nothing longer than 30 seconds or filmed by a real camera has
-            been measured; see the README for the table. The dashboard shows the requests your
-            completed runs made next to what sending every sampled frame would take, with no 400-frame cap.
+            been measured; see the README for the table. The dashboard shows the vision requests your
+            completed runs made, retries not counted, next to what sending every sampled frame would take, with no 400-frame cap.
           </p>
         </Reveal>
       </section>

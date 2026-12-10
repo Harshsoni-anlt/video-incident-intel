@@ -179,7 +179,7 @@ def make_test_clip(path: str | Path, seconds: int = 20, fps: int = 15) -> Path:
     'forklift' that only appears for part of the run.
 
     Used by the self-check, and as a zero-download fallback sample so the app
-    is demoable before anyone fetches real footage.
+    is demoable before anyone fetches the sample clips.
     """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

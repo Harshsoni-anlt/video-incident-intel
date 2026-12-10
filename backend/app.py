@@ -43,7 +43,8 @@ DEMO_PROFILE = "Safety compliance"
 
 
 def _demo_source() -> tuple[Path, str] | None:
-    """Real footage if it has been fetched, otherwise None (caller synthesises).
+    """The downloaded sample clip, if it has been fetched, otherwise None (the
+    caller synthesises one).
 
     Preferring the near-miss clip is deliberate: it is the one where something
     actually happens, so the seeded dashboard has a real finding on it.
@@ -69,7 +70,9 @@ async def _seed_demo() -> None:
     """Analyse one clip, once, so a new install opens with a working dashboard.
 
     This is a real analysis, not fixtures — the descriptions and incidents on
-    screen are genuine model output, and it costs one API call.
+    screen are genuine model output. On Gemini it costs one request per batch
+    of up to FRAMES_PER_CALL frames, plus one per 100 frames to index their
+    descriptions; on Ollama, one request per frame; retries add more.
     """
     global _seeding
     _seeding = True
@@ -170,7 +173,7 @@ def health() -> dict:
         "vision_model": config.VISION_MODEL if config.VISION_PROVIDER == "gemini" else config.OLLAMA_VISION_MODEL,
         "sample_fps": config.SAMPLE_FPS,
         "motion_threshold": config.MOTION_THRESHOLD,
-        "frames_per_call": config.FRAMES_PER_CALL,
+        "frames_per_call": config.frames_per_request(),
         "max_frames": config.MAX_FRAMES,
         "webhook_configured": bool(config.INCIDENT_WEBHOOK_URL),
         "seeding": _seeding,
@@ -231,11 +234,12 @@ async def upload_video(file: UploadFile = File(...)) -> dict:
 async def create_sample() -> dict:
     """Add a sample clip to work with.
 
-    Real footage if `scripts/fetch_sample.py` has been run, otherwise a
-    generated one. The generated clip is an abstract test pattern — coloured
-    shapes, no people, no shelving — so a check like "how many people are
-    visible?" correctly answers zero on it. That is honest but reads as a
-    broken app, hence `synthetic` in the response for the UI to warn about.
+    The downloaded sample clip if `scripts/fetch_sample.py` has been run,
+    otherwise a generated one. The generated clip is an abstract test
+    pattern — coloured shapes, no people, no shelving — so a check like "how
+    many people are visible?" correctly answers zero on it. That is honest but
+    reads as a broken app, hence `synthetic` in the response for the UI to warn
+    about.
     """
     source = await asyncio.to_thread(_demo_source)
     if source:
@@ -262,10 +266,11 @@ async def create_sample() -> dict:
 
 @app.get("/api/sample-status")
 def sample_status() -> dict:
-    """Whether real footage is available locally, for the UI to say so."""
+    """Whether the downloaded sample clip is available locally, for the UI to
+    say so."""
     src = _demo_source()
     return {
-        "has_real_footage": bool(src),
+        "has_sample_clip": bool(src),
         "name": src[1] if src else None,
         "fetch_command": "python scripts/fetch_sample.py",
     }
@@ -601,11 +606,13 @@ def stats() -> dict[str, Any]:
     # filter and no frame cap, packed the same number per request. Exact
     # arithmetic on frames already counted, not a second set of API calls.
     # Baseline mode keeps the cap, so above 400 sampled frames it sends fewer.
-    per_call = max(config.FRAMES_PER_CALL, 1)
-    baseline_calls = sum(
-        math.ceil((r["frames_sampled"] or 0) / per_call)
-        for r in db.query("SELECT frames_sampled FROM runs WHERE status='done'")
-    )
+    # Each run uses its own request size, so Gemini and Ollama runs can mix.
+    # Runs from before that was stored were counted per FRAMES_PER_CALL batch;
+    # they use the current FRAMES_PER_CALL, right unless it has changed since.
+    baseline_calls = 0
+    for r in db.query("SELECT * FROM runs WHERE status='done'"):
+        per = r.get("frames_per_request") or max(config.FRAMES_PER_CALL, 1)
+        baseline_calls += math.ceil((r["frames_sampled"] or 0) / per)
 
     return {
         "baseline_frames": sampled,

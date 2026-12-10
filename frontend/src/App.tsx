@@ -125,7 +125,7 @@ export default function App() {
                 {health.provider} · {health.vision_model}
               </div>
               <div className="mt-1">
-                {health.sample_fps} fps sampling · {health.frames_per_call} frames/call
+                {health.sample_fps} fps sampling · {health.frames_per_call} frame{health.frames_per_call === 1 ? "" : "s"}/request
               </div>
             </div>
           )}

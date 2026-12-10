@@ -172,16 +172,21 @@ async def run_analysis(video_id: int, run_id: int, profile: str, mode: str = "fi
         ]
 
         # --- Describe, batched -------------------------------------------
+        # One batch is one vision request: FRAMES_PER_CALL frames on Gemini, one
+        # on Ollama. api_calls counts each one that returns; retries, and the one
+        # a failed run stops on, are not counted.
+        step = config.frames_per_request()
+        _set(run_id, frames_per_request=step)
         batches = [
-            list(range(i, min(i + config.FRAMES_PER_CALL, len(frames))))
-            for i in range(0, len(frames), config.FRAMES_PER_CALL)
+            list(range(i, min(i + step, len(frames))))
+            for i in range(0, len(frames), step)
         ]
         api_calls = tokens = 0
         descriptions: dict[int, str] = {}
         obs_rows: list[tuple] = []
 
         for bi, idxs in enumerate(batches):
-            _set(run_id, stage=f"Analysing frames ({bi + 1}/{len(batches)} batches)",
+            _set(run_id, stage=f"Analysing frames ({bi + 1}/{len(batches)} requests)",
                  progress=0.15 + 0.65 * bi / max(len(batches), 1))
             batch = [(frames[i].ts_s, frames[i].jpeg) for i in idxs]
             results, used = await vision.analyse_frames(batch, checks)
@@ -251,7 +256,7 @@ async def run_analysis(video_id: int, run_id: int, profile: str, mode: str = "fi
              seconds_elapsed=time.monotonic() - started,
              finished_at=_now())
         db.execute("UPDATE videos SET status='ready' WHERE id=?", (video_id,))
-        log.info("run %s done: %s frames, %s API calls, %s tokens",
+        log.info("run %s done: %s frames, %s vision requests, %s tokens",
                  run_id, len(frames), api_calls, tokens)
 
     except Exception as e:                       # noqa: BLE001 — surfaced to the UI

@@ -105,9 +105,9 @@ export default function Dashboard({
         />
         <Stat label="Incidents found" value={stats.incidents_total} hint="Across all footage" />
         <Stat
-          label="API calls"
+          label="Vision requests"
           value={compact(stats.api_calls)}
-          hint={`${compact(stats.tokens)} tokens used`}
+          hint={stats.tokens ? `${compact(stats.tokens)} tokens describing frames` : "No token count reported"}
         />
         <Stat
           label="Analysis time"

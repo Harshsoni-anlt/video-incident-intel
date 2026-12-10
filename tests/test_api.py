@@ -21,7 +21,7 @@ _tmp = tempfile.mkdtemp()
 os.environ["DATA_DIR"] = _tmp
 os.environ["DB_PATH"] = str(Path(_tmp) / "test.db")
 # The first-run demo would add a video these assertions do not expect, and
-# would spend an API call on every test run.
+# would send frames to the vision model on every test run when a key is set.
 os.environ["SEED_DEMO"] = "0"
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -119,7 +119,7 @@ def main() -> None:
 
         # Re-analysing must replace the previous result, not stack on it.
         # (The delete runs inside run_analysis; assert the statement is there
-        # rather than spending an API call to prove it end to end.)
+        # rather than sending frames to a model to prove it end to end.)
         import inspect
 
         from backend import analysis as _an
@@ -231,7 +231,107 @@ def demo_seeds_once() -> None:
     print("ok — the demo seeds once, and a restart with no videos sends nothing")
 
 
+def vision_requests_counted() -> None:
+    """The dashboard's vision-request count must match the requests made: one
+    per batch on Gemini, one per frame on Ollama, including a partial last
+    batch, and the no-filter baseline must use each run's own request size."""
+    import asyncio
+    import logging
+    import math
+    import sqlite3
+
+    import httpx
+
+    from backend import app as app_module, config, db
+
+    seen: list[str] = []
+    fail_at = {"n": 0}                  # Ollama answers 500 to this request number
+
+    def answer(req: httpx.Request) -> httpx.Response:
+        path = req.url.path
+        seen.append(path)
+        if path.endswith("/api/generate") and seen.count(path) == fail_at["n"]:
+            return httpx.Response(500)
+        if path.endswith(":generateContent"):
+            text = '[{"frame": 0, "description": "a test frame", "answers": []}]'
+            body = {"candidates": [{"content": {"parts": [{"text": text}]}}]}
+            return httpx.Response(200, json=body)
+        if path.endswith(":batchEmbedContents"):
+            return httpx.Response(200, json={"embeddings": [{"values": [0.0] * 768}]})
+        reply = '{"description": "a test frame", "answers": []}'
+        return httpx.Response(200, json={"response": reply})
+
+    class Mocked(httpx.AsyncClient):
+        def __init__(self, **kw):
+            super().__init__(transport=httpx.MockTransport(answer), **kw)
+
+    saved = (config.VISION_PROVIDER, config.GEMINI_API_KEY, config.FRAMES_PER_CALL,
+             httpx.AsyncClient)
+    httpx.AsyncClient = Mocked
+    config.GEMINI_API_KEY = "test-key-not-real"
+    config.FRAMES_PER_CALL = 3          # several batches, the last one partial
+    db.init()
+    db.execute("DELETE FROM videos")    # the baseline sums every completed run
+    expected = {"gemini": 3, "ollama": 1}
+    baseline = requests = 0
+    try:
+        for provider in ("gemini", "ollama"):   # no delete between: the runs mix
+            config.VISION_PROVIDER = provider
+            seen.clear()
+            asyncio.run(app_module._seed_demo())
+            run = db.one("SELECT status, frames_sampled, frames_kept, api_calls, "
+                         "frames_per_request FROM runs ORDER BY id DESC LIMIT 1")
+            assert run and run["status"] == "done", run
+            vision = [p for p in seen if p.endswith((":generateContent", "/api/generate"))]
+            assert run["frames_kept"] > expected[provider] and vision, (provider, run, seen)
+            assert run["api_calls"] == len(vision), (provider, run["api_calls"], seen)
+            assert run["api_calls"] == math.ceil(run["frames_kept"] / expected[provider]), run
+            assert run["frames_per_request"] == expected[provider], run
+            assert app_module.health()["frames_per_call"] == expected[provider]
+            baseline += math.ceil(run["frames_sampled"] / expected[provider])
+            requests += len(vision)
+        stats = app_module.stats()
+        assert stats["api_calls"] == requests, (stats["api_calls"], requests)
+        assert stats["baseline_api_calls"] == baseline, (stats["baseline_api_calls"], baseline)
+
+        # A run that fails counts each request that returned, not the one it
+        # failed on.
+        seen.clear()
+        fail_at["n"] = 3
+        quiet = logging.getLogger("backend.analysis")
+        quiet.disabled = True             # the failure is expected; keep the output clean
+        try:
+            asyncio.run(app_module._seed_demo())
+        finally:
+            quiet.disabled = False
+        run = db.one("SELECT status, api_calls FROM runs ORDER BY id DESC LIMIT 1")
+        assert run["status"] == "failed" and run["api_calls"] == 2, run
+
+        # A database made before frames_per_request: init adds the column once,
+        # and its runs, counted per FRAMES_PER_CALL batch, keep that baseline.
+        # DROP COLUMN needs SQLite 3.35 or newer.
+        if sqlite3.sqlite_version_info >= (3, 35):
+            db.execute("DELETE FROM videos")
+            db.execute("ALTER TABLE runs DROP COLUMN frames_per_request")
+            vid = db.execute("INSERT INTO videos (filename, stored_path) "
+                             "VALUES ('old.mp4', 'old.mp4')")
+            db.execute("INSERT INTO runs (video_id, profile, status, frames_sampled) "
+                       "VALUES (?, 'x', 'done', 30)", (vid,))
+            config.FRAMES_PER_CALL = 12
+            db.init()
+            db.init()
+            cols = [c["name"] for c in db.query("PRAGMA table_info(runs)")]
+            assert cols.count("frames_per_request") == 1, cols
+            assert app_module.stats()["baseline_api_calls"] == 3, app_module.stats()
+    finally:
+        db.execute("DELETE FROM videos")
+        (config.VISION_PROVIDER, config.GEMINI_API_KEY, config.FRAMES_PER_CALL,
+         httpx.AsyncClient) = saved
+    print("ok — the vision-request count matches the requests made, on Gemini and on Ollama")
+
+
 if __name__ == "__main__":
     main()
     demo_seeds_once()
     keys_go_only_to_gemini()
+    vision_requests_counted()
