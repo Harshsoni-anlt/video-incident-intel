@@ -67,14 +67,14 @@ export function SavingsBar({
         <div
           className="flex items-center px-3 text-xs font-medium flex-1"
           style={{ background: "var(--surface-2)", color: "var(--ink-2)" }}
-          title={`${skipped.toLocaleString()} frames dropped by the motion filter`}
+          title={`${skipped.toLocaleString()} frames not sent (motion filter or frame cap)`}
         >
           <span className="tnum truncate">{skipped.toLocaleString()}</span>
         </div>
       </div>
       <div className="flex justify-between mt-2 text-[11px]" style={{ color: "var(--ink-muted)" }}>
         <span>Sent to the vision model</span>
-        <span>Dropped locally — nothing changed in frame</span>
+        <span>Dropped locally, by the motion filter or the frame cap (400 by default)</span>
       </div>
 
       {baselineCalls !== undefined && calls !== undefined && (
@@ -90,7 +90,7 @@ export function SavingsBar({
           <span style={{ color: "var(--ink-2)" }}>
             request{calls === 1 ? "" : "s"} to the model
           </span>
-          <span style={{ color: "var(--ink-muted)" }}>· without the filter it would have been</span>
+          <span style={{ color: "var(--ink-muted)" }}>· sending every sampled frame, with no frame cap, would take</span>
           <span className="tnum font-semibold" style={{ color: "var(--ink)" }}>
             {baselineCalls.toLocaleString()}
           </span>

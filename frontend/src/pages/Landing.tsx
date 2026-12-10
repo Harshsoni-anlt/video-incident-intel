@@ -32,7 +32,7 @@ const CAPABILITIES = [
   },
   {
     title: "Bring your own footage",
-    body: "Drag in an MP4 and point it at your own problem. The file never leaves your machine — only small, downscaled frames do.",
+    body: "Drag in an MP4 and point it at your own problem. The file stays on your machine. Sent to Gemini: downscaled frames with timestamps, your checks and questions, and its own descriptions and answers.",
     icon: "M5 20h14v-2H5zM12 4 6.5 9.5 7.9 10.9 11 7.8V16h2V7.8l3.1 3.1 1.4-1.4z",
   },
   {
@@ -45,14 +45,14 @@ const CAPABILITIES = [
 const PIPELINE = [
   { n: "1,080,000", label: "frames in ten hours", note: "30 fps, one camera", tone: "muted" },
   { n: "36,000", label: "sampling at 1 fps", note: "1 frame in 30 kept, at 30 fps", tone: "muted" },
-  { n: "400 max", label: "motion filter, then a cap", note: "varies by footage; capped at 400", tone: "accent" },
+  { n: "400 max", label: "motion filter, then a cap", note: "the 400 with the most motion", tone: "accent" },
   { n: "34 max", label: "vision requests", note: "400 ÷ 12, rounded up, before retries", tone: "accent" },
 ];
 
 const QUESTIONS = [
   "Was anyone working without a hi-vis vest?",
-  "How many pallets are on the floor right now?",
-  "Was the loading bay ever blocked this shift?",
+  "How many pallets are on the floor?",
+  "Was the loading bay blocked in this clip?",
   "Did a forklift come close to a person?",
   "What kind of goods are in this aisle?",
   "Is any packaging damaged?",
@@ -345,7 +345,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
             <p className="mt-3 leading-relaxed" style={{ color: "var(--ink-2)" }}>
               Write the question, say what kind of answer you expect, and say what counts as a
               problem. That's the whole configuration. It gets asked of every frame sent to the
-              model, at most 400 a video, and anything that trips opens an incident.
+              model, at most 400 a video, and a trip at confidence 0.55 or above opens an incident.
             </p>
             <ul className="mt-5 space-y-2.5 text-sm" style={{ color: "var(--ink-2)" }}>
               {[

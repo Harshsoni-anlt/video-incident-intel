@@ -117,7 +117,7 @@ export default function Dashboard({
       </div>
 
       <Card
-        title="What the motion filter saved"
+        title="What the filter and the cap saved"
         subtitle="How much of your footage never reached the model — measured on your own videos, not mine."
       >
         <SavingsBar

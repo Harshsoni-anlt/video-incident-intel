@@ -181,7 +181,7 @@ export default function Footage({ onOpenVideo }: { onOpenVideo: (id: number) => 
                 <p className="text-[11px] mt-3 max-w-lg mx-auto leading-relaxed" style={{ color: "var(--ink-muted)" }}>
                   No sample clip downloaded yet, so this is an abstract test pattern:
                   moving shapes, no people. It proves the pipeline runs, but
-                  questions about people or stock will honestly answer zero.
+                  questions about people should find none.
                   Run <code>python scripts/fetch_sample.py</code> for a synthetic warehouse clip
                   (rendered in simulation).
                 </p>
@@ -212,8 +212,8 @@ export default function Footage({ onOpenVideo }: { onOpenVideo: (id: number) => 
               className={inputClass}
               style={inputStyle}
             >
-              <option value="filtered">Filtered — skip frames where nothing changed</option>
-              <option value="every_frame">Baseline — describe every sampled frame</option>
+              <option value="filtered">Filtered: skip frames where nothing changed</option>
+              <option value="every_frame">Baseline: no motion filter, frame cap still applies</option>
             </select>
           </Field>
         </div>
