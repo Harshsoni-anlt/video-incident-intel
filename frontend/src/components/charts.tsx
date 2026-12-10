@@ -60,7 +60,7 @@ export function SavingsBar({
             color: "#fff",
             marginRight: 2,
           }}
-          title={`${sent.toLocaleString()} frames sent to the model`}
+          title={`${sent.toLocaleString()} frames sent to the model by completed runs`}
         >
           <span className="tnum truncate">{sent.toLocaleString()}</span>
         </div>
@@ -73,13 +73,13 @@ export function SavingsBar({
         </div>
       </div>
       <div className="flex justify-between mt-2 text-[11px]" style={{ color: "var(--ink-muted)" }}>
-        <span>Sent to the vision model</span>
+        <span>Sent by completed runs</span>
         <span>Skipped in each run, by the motion filter or the frame cap (400 by default)</span>
       </div>
 
       {baselineCalls !== undefined && calls !== undefined && (
-        // Exact arithmetic on frames already counted, not a second run: the
-        // baseline sends every sampled frame at the same frames-per-request.
+        // Exact arithmetic on frames already counted, not a second run: every
+        // sampled frame, no filter and no cap, at the same frames-per-request.
         <div
           className="mt-4 pt-3.5 border-t flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs"
           style={{ borderColor: "var(--border)" }}

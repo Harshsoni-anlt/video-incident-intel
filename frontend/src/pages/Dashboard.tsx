@@ -118,7 +118,7 @@ export default function Dashboard({
 
       <Card
         title="What the filter and the cap saved"
-        subtitle="Frames each completed run skipped, added up. A later run, such as a baseline, can send frames an earlier one skipped. Measured on your own videos, not mine."
+        subtitle="Frames each completed run sent and skipped, added up. A later run, such as a baseline, can send frames an earlier one skipped; failed runs and deleted videos are left out. Measured on your own videos, not mine."
       >
         <SavingsBar
           sent={stats.frames_sent}

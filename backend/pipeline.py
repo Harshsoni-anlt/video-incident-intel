@@ -3,7 +3,8 @@
 
 This is where the money is saved. Ten hours of CCTV at 30 fps is ~1.1M frames.
 Sampling at 1 fps cuts that to 36k. Dropping frames where nothing moved cuts it
-again to a few hundred — and only those reach the vision model.
+again, and MAX_FRAMES (400 by default) caps what one run sends to the vision
+model. Baseline mode skips the motion test but keeps the cap.
 
 OpenCV ships its own ffmpeg libraries, so nothing needs to be installed system
 wide for this to run.

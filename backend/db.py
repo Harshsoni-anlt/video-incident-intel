@@ -2,7 +2,7 @@
 """SQLite storage. Plain stdlib sqlite3 — one file, no server, no ORM.
 
 Schema in one sentence: a *video* gets an analysis *run*; a run keeps the
-*frames* that survived the motion filter; each frame is scored against the
+*frames* it sends to the model; each frame is scored against the
 *checks* the user defined, producing *observations*; observations that trip a
 severity threshold become *incidents*.
 """
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS runs (
   progress        REAL NOT NULL DEFAULT 0,
   frames_total    INTEGER DEFAULT 0,   -- frames in the source video
   frames_sampled  INTEGER DEFAULT 0,   -- after fps downsampling
-  frames_kept     INTEGER DEFAULT 0,   -- after the motion filter: what we paid for
+  frames_kept     INTEGER DEFAULT 0,   -- after the motion filter and the frame cap: what this run sends
   api_calls       INTEGER DEFAULT 0,
   tokens_est      INTEGER DEFAULT 0,
   seconds_elapsed REAL DEFAULT 0,
