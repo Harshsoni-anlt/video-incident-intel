@@ -75,9 +75,11 @@ video file
 
 **The interesting engineering is step 2.** Getting from "30 fps × 10 hours" to
 "a few hundred frames worth describing" without missing the event is the whole
-problem. *Measured across four real clips after the build: sampling removes
-96.5% regardless of content, the motion filter a further 66% on average with a
-10–88% spread depending on how static the footage is.*
+problem. *Measured after the build across four synthetic sample clips (30 fps):
+sampling at 1 fps dropped 96.5% of frames (50 of 1,446 kept), and the motion
+filter at its default threshold dropped a further 66% of those (17 of 50 sent),
+with a spread of 10% to 88% depending on how static the footage is. See the
+README for the table.*
 
 ### Candidate free components
 
@@ -112,8 +114,9 @@ problem. *Measured across four real clips after the build: sampling removes
      discard the shard. Attribution goes in NOTICE, same as project 1.
 2. **Vision model choice.** ✅ Mirror project 1's dual-path pattern: **Gemini
    free tier** primary (fast to build against), **local Moondream 2 via
-   Ollama** as the offline fallback, so the "runs entirely offline" claim
-   holds. Same `--offline` flag shape as project 1.
+   Ollama** as the offline fallback (`VISION_PROVIDER=ollama`). That option
+   exists in the code but has not been tested end to end in this repo, so
+   "runs entirely offline" is not yet a claim the repo can make.
 3. **How much do we describe?** ✅ **Targeted checks**, not dense captions —
    a fixed condition list evaluated per surviving frame (exit blocked /
    clear, hi-vis vest present, forklift proximity to a person, congestion).
