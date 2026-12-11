@@ -73,6 +73,10 @@ def main() -> None:
         root = Path(config.THUMB_DIR).resolve()
         assert not (root / "../../../etc/passwd").resolve().is_relative_to(root)
         assert c.get("/api/thumbs/nope/missing.jpg").status_code == 404
+        # A real file just outside the root, asked for with an encoded "../"
+        # (a literal one is collapsed by the client before it is sent).
+        (Path(config.DATA_DIR) / "outside.jpg").write_bytes(b"not a thumbnail")
+        assert c.get("/api/thumbs/..%2Foutside.jpg").status_code == 404
 
         # --- Checks: the part users build -------------------------------
         made = c.post("/api/checks", json={

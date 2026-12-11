@@ -250,7 +250,7 @@ export default function Review({
 
           <Card
             title="Ask this footage"
-            subtitle="Answers cite the frames they came from — the model writes the sentence, the evidence is real"
+            subtitle="The model answers from the descriptions of the frames retrieved below, plus any checks that flagged, and cites timestamps"
           >
             <form
               onSubmit={(e) => {
@@ -299,7 +299,7 @@ export default function Review({
                 {answer.citations.length > 0 && (
                   <>
                     <p className="text-[11px] uppercase tracking-wider mt-4 mb-2" style={{ color: "var(--ink-muted)" }}>
-                      Evidence
+                      Frames retrieved
                     </p>
                     <div className="flex gap-2 overflow-x-auto pb-1">
                       {answer.citations.map((c) => (

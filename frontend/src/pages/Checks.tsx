@@ -109,8 +109,9 @@ export default function Checks() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Checks</h1>
           <p className="text-sm mt-0.5 max-w-2xl" style={{ color: "var(--ink-muted)" }}>
-            The questions asked of every frame. This is the part you build — safety, stock counts,
-            product types, anything you can phrase in a sentence. Group them into profiles and pick
+            The questions asked of every frame sent to the model. This is the part you build — safety,
+            stock counts, product types, anything about a warehouse camera frame you can phrase in a
+            sentence. Group them into profiles and pick
             a profile when you analyse.
           </p>
         </div>
@@ -174,7 +175,7 @@ export default function Checks() {
             </Field>
 
             <div className="md:col-span-2">
-              <Field label="Question" hint="Written exactly as it will be asked of every frame">
+              <Field label="Question" hint="Written exactly as it will be asked of every frame sent to the model">
                 <textarea
                   value={editing.question ?? ""}
                   onChange={(e) => setEditing({ ...editing, question: e.target.value })}

@@ -183,7 +183,7 @@ export default function Footage({ onOpenVideo }: { onOpenVideo: (id: number) => 
                 // the app is broken. It isn't — there are no people in it.
                 <p className="text-[11px] mt-3 max-w-lg mx-auto leading-relaxed" style={{ color: "var(--ink-muted)" }}>
                   No sample clip downloaded yet, so this is an abstract test pattern:
-                  moving shapes, no people. It proves the pipeline runs, but
+                  coloured rectangles, one of them moving, no people. It proves the pipeline runs, but
                   questions about people should find none.
                   Run <code>python scripts/fetch_sample.py</code> for a synthetic warehouse clip
                   (rendered in simulation).
@@ -194,7 +194,7 @@ export default function Footage({ onOpenVideo }: { onOpenVideo: (id: number) => 
         </div>
 
         <div className="grid sm:grid-cols-2 gap-4 mt-5">
-          <Field label="Check profile" hint="Which set of questions to ask of every frame">
+          <Field label="Check profile" hint="Which set of questions to ask of every frame sent to the model">
             <select
               value={profile}
               onChange={(e) => setProfile(e.target.value)}
@@ -228,7 +228,7 @@ export default function Footage({ onOpenVideo }: { onOpenVideo: (id: number) => 
         <Card>
           <Empty
             title="No footage yet"
-            body="Drop in a clip above, or generate a synthetic sample to watch the whole pipeline run without downloading anything."
+            body="Drop in a clip above, or generate a test pattern to watch the whole pipeline run without downloading anything."
           />
         </Card>
       ) : (

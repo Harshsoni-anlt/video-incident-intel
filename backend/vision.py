@@ -4,8 +4,8 @@
 Gemini calls are batched. The free tier limits *requests per day* far more
 tightly than tokens, so packing FRAMES_PER_CALL (12 by default) frames into one
 request is what makes a few-hundred-frame video affordable. Ollama takes one
-image per request. Gemini accepts up to 3,600 images per request, and at low
-media resolution each frame costs 66 tokens instead of 258.
+image per request. Gemini accepts up to 3,600 images per request, and low media
+resolution makes each frame cost fewer tokens.
 """
 
 from __future__ import annotations
@@ -164,7 +164,7 @@ async def _gemini_frames(
         data = await _post(client, url, payload)
     except VisionError as e:
         # mediaResolution is Gemini-3-and-later. Older models 400 on it; the
-        # run should still complete, just at 258 tokens/frame instead of 66.
+        # run should still complete, just at more tokens per frame.
         if "mediaResolution" not in str(e):
             raise
         log.warning("model rejected mediaResolution — retrying at default resolution")

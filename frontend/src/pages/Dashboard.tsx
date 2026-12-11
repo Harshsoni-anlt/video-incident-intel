@@ -68,7 +68,7 @@ export default function Dashboard({
         ) : (
           <Empty
             title="No footage yet"
-            body="Upload a clip, or generate a synthetic sample to see the whole pipeline run end to end without downloading anything."
+            body="Upload a clip, or generate a test pattern to see the whole pipeline run end to end without downloading anything."
             action={<Button variant="primary" onClick={() => goto("footage")}>Add footage</Button>}
           />
         )}

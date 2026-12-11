@@ -46,7 +46,7 @@ in this repo yet.
 - **The saving depends on the footage.** A local motion filter drops frames
   where nothing changed before anything is sent. Every count here is at the
   default motion threshold, 0.02 (`MOTION_THRESHOLD`). On the 30-second test pattern
-  the app analyses on first start it sends 8 of 30 sampled frames
+  the app analyses on first start when no clip is downloaded, it sends 8 of 30 sampled frames
   (`python scripts/measure_filter.py` prints it). The 20-second self-check
   clip sends 8 of 20 (`python -m backend.pipeline`). Neither command needs a
   key. Run them with the virtualenv that `run.sh` creates
@@ -87,7 +87,9 @@ filter beyond 400 frames is cut to the 400 with the most motion.
   threshold (0.02 by default). It runs locally and makes no API calls.
 - **Batching** packs 12 frames into a single request, so one analysis run makes
   at most 34 vision requests to Gemini, before retries.
-- **Low media resolution** costs 66 tokens per frame instead of 258.
+- **Low media resolution** (`MEDIA_RESOLUTION`) makes each frame cost fewer
+  tokens. The dashboard shows the total token count Gemini reported across
+  completed runs.
 
 The app ships a **baseline mode** that skips the filter, so you can measure the
 saving on your own video. It keeps the 400-frame cap: when more than 400 frames
@@ -101,9 +103,12 @@ downloads them (network, no account). After that
 `python scripts/measure_filter.py` prints this table offline, with no key. It
 ran at the default settings: 1 frame per second, motion threshold 0.02
 (`MOTION_THRESHOLD`), 12 frames per request. Every "Filter saved" figure below
-depends on that threshold. The counts are for the clips as I fetched them on
-1 Aug 2026. The fetch script takes the smallest shard listed at the time, so a
-later download can return different clips and different counts.
+depends on that threshold. The fetch script pins each clip to one shard at one
+dataset revision and checks its SHA-256, so a download gets the clips these
+counts were measured on. At those settings, on the four pinned clips,
+`scripts/measure_filter.py` saves its run in
+[`docs/filter-results.txt`](docs/filter-results.txt); other clips or settings are
+printed, not saved.
 
 | Clip | Decoded | Sampled @1fps | Sent | Requests (filtered → baseline) | Filter saved |
 |---|---|---|---|---|---|
@@ -143,8 +148,8 @@ time.
 |---|---|
 | **Bring your own video** | Drag in an MP4. The file stays on your machine. Sent to Gemini: downscaled frames with timestamps, your checks and questions, and the model's own descriptions and answers. |
 | **Write your own checks** | A check is a plain-language question plus the kind of answer it expects (yes/no, a count, one of a list, free text). Group them into profiles and pick one per run. |
-| **Automatic incidents** | A check that trips with enough confidence files an incident with the frame attached. Consecutive trips are merged, so an eight-second near-miss is one incident, not eight. |
-| **Ask anything** | Free-text questions run over the indexed frame descriptions. Answers cite the timestamps they came from, and clicking one seeks the player there. |
+| **Automatic incidents** | A check that trips at confidence 0.55 or above (a fixed cut-off, not tuned on data) files an incident with the frame attached. Consecutive trips are merged, so an eight-second near-miss is one incident, not eight. |
+| **Ask anything** | Free-text questions run over the indexed frame descriptions. The model answers from the descriptions of the frames retrieved for the question, plus any checks that flagged, and cites timestamps; the retrieved frames are shown under the answer, and clicking one seeks the player there. |
 | **Dashboard** | Frames skipped, vision requests made (retries not counted), incidents by severity, which checks fire most often. |
 | **Opens on a working demo** | The first start with Gemini or Ollama set up analyses one clip in the background, once, so the first screen shows the product working instead of an empty state. It does not run again after you delete it. `SEED_DEMO=0` turns it off. |
 | **Export** | CSV, JSON, or POST incidents to any webhook — a ticketing system, a chat workflow, whatever already runs your operation. |
@@ -176,8 +181,8 @@ Two options, neither of which needs an account:
 
 ```bash
 python scripts/fetch_sample.py --list      # four scenarios
-python scripts/fetch_sample.py             # forklift near-miss, ~170 MB
-python scripts/fetch_sample.py --all       # one clip per scenario
+python scripts/fetch_sample.py             # forklift near-miss, 173 MB
+python scripts/fetch_sample.py --all       # one clip per scenario, 237 MB
 ```
 
 That pulls 1080p CCTV-view footage from NVIDIA's **PhysicalAI
@@ -189,9 +194,11 @@ The footage is **fully synthetic**, rendered in Isaac Sim: no real people, no
 privacy question, no consent to chase. Licensed OpenMDW 1.1 — see [NOTICE](NOTICE).
 
 Once a clip is downloaded, **Use a sample clip** in the app hands you that.
-With nothing downloaded it generates an abstract test pattern instead — enough
-to prove the pipeline runs, but questions about people or stock will answer
-zero on it, and the app says so rather than letting you conclude it is broken.
+With nothing downloaded the button reads **Use a test pattern** and generates
+an abstract test pattern instead:
+coloured rectangles, one of them moving, no people. That is enough to prove the
+pipeline runs, but questions about people will answer zero on it, and the app
+says so rather than letting you conclude it is broken.
 
 ## Honest limitations
 
