@@ -105,7 +105,7 @@ ran at the default settings: 1 frame per second, motion threshold 0.02
 (`MOTION_THRESHOLD`), 12 frames per request. Every "Filter saved" figure below
 depends on that threshold. The fetch script pins each clip to one shard at one
 dataset revision and checks its SHA-256, so a download gets the clips these
-counts were measured on. The script saves its run in
+counts were measured on. `scripts/measure_filter.py` saves its run in
 [`docs/filter-results.txt`](docs/filter-results.txt).
 
 | Clip | Decoded | Sampled @1fps | Sent | Requests (filtered → baseline) | Filter saved |
@@ -147,7 +147,7 @@ time.
 | **Bring your own video** | Drag in an MP4. The file stays on your machine. Sent to Gemini: downscaled frames with timestamps, your checks and questions, and the model's own descriptions and answers. |
 | **Write your own checks** | A check is a plain-language question plus the kind of answer it expects (yes/no, a count, one of a list, free text). Group them into profiles and pick one per run. |
 | **Automatic incidents** | A check that trips at confidence 0.55 or above (a fixed cut-off, not tuned on data) files an incident with the frame attached. Consecutive trips are merged, so an eight-second near-miss is one incident, not eight. |
-| **Ask anything** | Free-text questions run over the indexed frame descriptions. The model answers from the descriptions of the frames it retrieves, plus any checks that flagged, and cites timestamps; the retrieved frames are shown under the answer, and clicking one seeks the player there. |
+| **Ask anything** | Free-text questions run over the indexed frame descriptions. The model answers from the descriptions of the frames retrieved for the question, plus any checks that flagged, and cites timestamps; the retrieved frames are shown under the answer, and clicking one seeks the player there. |
 | **Dashboard** | Frames skipped, vision requests made (retries not counted), incidents by severity, which checks fire most often. |
 | **Opens on a working demo** | The first start with Gemini or Ollama set up analyses one clip in the background, once, so the first screen shows the product working instead of an empty state. It does not run again after you delete it. `SEED_DEMO=0` turns it off. |
 | **Export** | CSV, JSON, or POST incidents to any webhook — a ticketing system, a chat workflow, whatever already runs your operation. |

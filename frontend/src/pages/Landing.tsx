@@ -22,12 +22,12 @@ const CAPABILITIES = [
   },
   {
     title: "Answers show their frames",
-    body: "The model answers from the descriptions of the frames it retrieves and cites timestamps. Those frames sit under the answer; click one and the player jumps there.",
+    body: "The model answers from the descriptions of the frames retrieved for the question and cites timestamps. Those frames sit under the answer; click one and the player jumps there.",
     icon: "M4 5h16v14H4zm5 3.5v7l6-3.5z",
   },
   {
     title: "Incidents open themselves",
-    body: "A check that trips at confidence 0.55 or above files an incident with the frame attached. Consecutive frames merge into one event.",
+    body: "A check that trips at confidence 0.55 or above (a fixed cut-off, not tuned on data) files an incident with the frame attached. Consecutive frames merge into one event.",
     icon: "M12 2 1 21h22zm0 4.5L18.5 19h-13zM11 10h2v5h-2zm0 6h2v2h-2z",
   },
   {
@@ -345,7 +345,8 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
             <p className="mt-3 leading-relaxed" style={{ color: "var(--ink-2)" }}>
               Write the question, say what kind of answer you expect, and say what counts as a
               problem. That's the whole configuration. It gets asked of every frame sent to the
-              model, at most 400 a run, and a trip at confidence 0.55 or above opens an incident.
+              model, at most 400 a run, and a trip at confidence 0.55 or above (a fixed cut-off, not tuned on
+              data) opens an incident.
             </p>
             <ul className="mt-5 space-y-2.5 text-sm" style={{ color: "var(--ink-2)" }}>
               {[
