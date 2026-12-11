@@ -105,8 +105,10 @@ ran at the default settings: 1 frame per second, motion threshold 0.02
 (`MOTION_THRESHOLD`), 12 frames per request. Every "Filter saved" figure below
 depends on that threshold. The fetch script pins each clip to one shard at one
 dataset revision and checks its SHA-256, so a download gets the clips these
-counts were measured on. `scripts/measure_filter.py` saves its run in
-[`docs/filter-results.txt`](docs/filter-results.txt).
+counts were measured on. At those settings, on the four pinned clips,
+`scripts/measure_filter.py` saves its run in
+[`docs/filter-results.txt`](docs/filter-results.txt); other clips or settings are
+printed, not saved.
 
 | Clip | Decoded | Sampled @1fps | Sent | Requests (filtered → baseline) | Filter saved |
 |---|---|---|---|---|---|
