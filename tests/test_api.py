@@ -8,6 +8,7 @@ The two pieces of real logic have their own self-checks:
     python -m backend.analysis     trip rules, incident merging, cosine search
 """
 
+import json
 import os
 import sys
 import tempfile
@@ -377,9 +378,75 @@ def yes_no_reads_against_label() -> None:
     print("ok — yes/no answers read against the label shown beside them")
 
 
+def rule_edit_keeps_older_readings() -> None:
+    """A run stores each check's trips_when on its observations, so editing a check afterwards cannot turn
+    an older frame's yes/no round. A worn vest under "flag when false" reads "Worker without a hi-vis
+    vest: no", and keeps reading "no" after the rule is changed; a run made after the edit uses the new
+    rule. Observations from databases made before the column existed fall back to the check's rule."""
+    import asyncio
+    import sqlite3
+
+    import httpx
+
+    from backend import app as app_module, config, db
+
+    db.init()
+    vest = db.one("SELECT * FROM checks WHERE label=? AND builtin=1", ("Worker without a hi-vis vest",))
+    assert vest["trips_when"] == "false", vest
+
+    def answer(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith(":batchEmbedContents"):
+            return httpx.Response(200, json={"embeddings": [{"values": [0.0] * 768}]})
+        text = ('[{"frame": 0, "description": "a worker in a vest", '
+                '"answers": [{"id": %d, "value": "true", "confidence": 0.9}]}]' % vest["id"])
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": text}]}}]})
+
+    class Mocked(httpx.AsyncClient):
+        def __init__(self, **kw):
+            super().__init__(transport=httpx.MockTransport(answer), **kw)
+
+    saved = (config.VISION_PROVIDER, config.GEMINI_API_KEY, httpx.AsyncClient)
+    httpx.AsyncClient, config.VISION_PROVIDER, config.GEMINI_API_KEY = Mocked, "gemini", "test-key-not-real"
+    edited = dict(vest, trips_when="true", active=bool(vest["active"]),
+                  options=json.loads(vest["options"]) if vest["options"] else None)
+    with TestClient(app) as c:
+        def vest_rows(video_id: int) -> set:
+            return {(o["reads"], o["tripped"]) for f in c.get(f"/api/videos/{video_id}/timeline").json()["frames"]
+                    for o in f["observations"] if o["check_id"] == vest["id"]}
+
+        try:
+            db.execute("DELETE FROM videos")
+            asyncio.run(app_module._seed_demo())
+            before = db.one("SELECT video_id FROM runs WHERE status='done' ORDER BY id DESC LIMIT 1")["video_id"]
+            assert vest_rows(before) == {("no", 0)}, vest_rows(before)
+
+            assert c.put(f"/api/checks/{vest['id']}", json=edited).status_code == 200
+            assert vest_rows(before) == {("no", 0)}, ("an edit after the run turned old frames round",
+                                                      vest_rows(before))
+            asyncio.run(app_module._seed_demo())
+            after = db.one("SELECT video_id FROM runs WHERE status='done' ORDER BY id DESC LIMIT 1")["video_id"]
+            assert after != before and vest_rows(after) == {("yes", 1)}, vest_rows(after)
+
+            # A database made before observations.trips_when: init adds it once, and the old rows read
+            # with the check's rule, as they did before. DROP COLUMN needs SQLite 3.35 or newer.
+            if sqlite3.sqlite_version_info >= (3, 35):
+                db.execute("ALTER TABLE observations DROP COLUMN trips_when")
+                db.init()
+                db.init()
+                cols = [r["name"] for r in db.query("PRAGMA table_info(observations)")]
+                assert cols.count("trips_when") == 1, cols
+                assert vest_rows(before) == {("yes", 0)}, vest_rows(before)   # current rule "true", raw "true"
+        finally:
+            db.execute("UPDATE checks SET trips_when=? WHERE id=?", (vest["trips_when"], vest["id"]))
+            db.execute("DELETE FROM videos")
+            config.VISION_PROVIDER, config.GEMINI_API_KEY, httpx.AsyncClient = saved
+    print("ok — a check edited after a run leaves that run's yes/no readings as they were")
+
+
 if __name__ == "__main__":
     main()
     demo_seeds_once()
     keys_go_only_to_gemini()
     vision_requests_counted()
     yes_no_reads_against_label()
+    rule_edit_keeps_older_readings()
