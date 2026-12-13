@@ -382,7 +382,8 @@ def rule_edit_keeps_older_readings() -> None:
     """A run stores each check's trips_when on its observations, so editing a check afterwards cannot turn
     an older frame's yes/no round. A worn vest under "flag when false" reads "Worker without a hi-vis
     vest: no", and keeps reading "no" after the rule is changed; a run made after the edit uses the new
-    rule. Observations from databases made before the column existed fall back to the check's rule."""
+    rule, and a stored blank rule stays blank. Observations from databases made before the column existed, or
+    that cannot gain it, fall back to the check's rule."""
     import asyncio
     import sqlite3
 
@@ -407,35 +408,52 @@ def rule_edit_keeps_older_readings() -> None:
 
     saved = (config.VISION_PROVIDER, config.GEMINI_API_KEY, httpx.AsyncClient)
     httpx.AsyncClient, config.VISION_PROVIDER, config.GEMINI_API_KEY = Mocked, "gemini", "test-key-not-real"
-    edited = dict(vest, trips_when="true", active=bool(vest["active"]),
-                  options=json.loads(vest["options"]) if vest["options"] else None)
+    body = dict(vest, active=bool(vest["active"]), options=json.loads(vest["options"]) if vest["options"] else None)
     with TestClient(app) as c:
         def vest_rows(video_id: int) -> set:
             return {(o["reads"], o["tripped"]) for f in c.get(f"/api/videos/{video_id}/timeline").json()["frames"]
                     for o in f["observations"] if o["check_id"] == vest["id"]}
 
+        def edit(rule: str) -> None:
+            assert c.put(f"/api/checks/{vest['id']}", json=dict(body, trips_when=rule)).status_code == 200
+
+        def run() -> int:
+            asyncio.run(app_module._seed_demo())
+            return db.one("SELECT video_id FROM runs WHERE status='done' ORDER BY id DESC LIMIT 1")["video_id"]
+
         try:
             db.execute("DELETE FROM videos")
-            asyncio.run(app_module._seed_demo())
-            before = db.one("SELECT video_id FROM runs WHERE status='done' ORDER BY id DESC LIMIT 1")["video_id"]
+            before = run()
             assert vest_rows(before) == {("no", 0)}, vest_rows(before)
 
-            assert c.put(f"/api/checks/{vest['id']}", json=edited).status_code == 200
+            edit("true")
             assert vest_rows(before) == {("no", 0)}, ("an edit after the run turned old frames round",
                                                       vest_rows(before))
-            asyncio.run(app_module._seed_demo())
-            after = db.one("SELECT video_id FROM runs WHERE status='done' ORDER BY id DESC LIMIT 1")["video_id"]
+            after = run()
             assert after != before and vest_rows(after) == {("yes", 1)}, vest_rows(after)
 
-            # A database made before observations.trips_when: init adds it once, and the old rows read
-            # with the check's rule, as they did before. DROP COLUMN needs SQLite 3.35 or newer.
+            # A run made with a blank rule keeps it: blank never flags, and is not "no rule stored".
+            edit("")
+            blank = run()
+            edit("false")
+            assert vest_rows(blank) == {("yes", 0)}, ("a stored blank rule was replaced", vest_rows(blank))
+            assert vest_rows(before) == {("no", 0)} and vest_rows(after) == {("yes", 1)}
+
+            # A database made before observations.trips_when. Until init adds the column (and for good, if the
+            # file is read-only), the timeline still works and old rows read with the check's current rule,
+            # here "false", so a worn vest reads "no". init adds the column once; old rows keep that reading.
+            # DROP COLUMN needs SQLite 3.35 or newer.
             if sqlite3.sqlite_version_info >= (3, 35):
                 db.execute("ALTER TABLE observations DROP COLUMN trips_when")
+                assert vest_rows(before) == {("no", 0)}, ("old rows must read with the check's rule",
+                                                          vest_rows(before))
                 db.init()
                 db.init()
                 cols = [r["name"] for r in db.query("PRAGMA table_info(observations)")]
                 assert cols.count("trips_when") == 1, cols
-                assert vest_rows(before) == {("yes", 0)}, vest_rows(before)   # current rule "true", raw "true"
+                assert vest_rows(before) == {("no", 0)}, vest_rows(before)
+            else:
+                print("skipped: the migration part needs SQLite 3.35 or newer for DROP COLUMN")
         finally:
             db.execute("UPDATE checks SET trips_when=? WHERE id=?", (vest["trips_when"], vest["id"]))
             db.execute("DELETE FROM videos")
