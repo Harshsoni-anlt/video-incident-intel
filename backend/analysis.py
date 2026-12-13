@@ -70,6 +70,27 @@ def trips(kind: str, trips_when: str | None, value: str | None) -> bool:
     return False
 
 
+_YES, _NO = ("true", "yes", "1"), ("false", "no", "0")
+
+
+def reads(kind: str, trips_when: str | None, label: str | None, value: str | None, tripped: bool = False) -> str:
+    """A yes/no answer as it reads beside what the page shows: the short name when there is one, else the
+    question. A short name names what gets flagged, so on a check that trips on "false" (is the person
+    wearing a vest? -> "Worker without a hi-vis vest") the raw answer reads backwards, and it is turned
+    round. A row that tripped reads "yes" beside its short name whatever the answer's wording, because
+    trips() counts any answer that is not n/a or true as false, and the rule may have been edited since
+    the run. Not applicable, anything else unrecognised and other kinds of answer are shown as given."""
+    if kind == "bool" and label and tripped:
+        return "yes"
+    val = str(value or "").strip().lower()
+    if kind != "bool" or val not in _YES + _NO:
+        return value or ""
+    yes = val in _YES
+    if label and (trips_when or "").strip().lower() in _NO:
+        yes = not yes
+    return "yes" if yes else "no"
+
+
 def merge_incidents(tripped: Sequence[dict], gap_s: float = INCIDENT_MERGE_GAP_S) -> list[dict]:
     """Collapse consecutive trips of the same check into single events.
 
@@ -351,6 +372,28 @@ if __name__ == "__main__":
     assert not trips("bool", "false", "not visible")
     assert not trips("bool", "true", "n/a")
     assert not trips("text", "damaged", "n/a")
+
+    # A yes/no answer reads against the short name beside it, for every built-in check: "yes" whenever the
+    # row tripped, whatever the answer's wording; otherwise the answer to the short name's statement, turned
+    # round on a check that trips on "false"; n/a and other wordings as given.
+    for builtin in db.BUILTIN_PROFILES.values():
+        for c in (c for c in builtin if c["kind"] == "bool"):
+            for raw in ("true", "false", "Yes", "no", "No.", "maybe", "n/a"):
+                hit = trips("bool", c["trips_when"], raw)
+                shown = reads("bool", c["trips_when"], c["label"], raw, hit)
+                if hit:
+                    want = "yes"
+                elif raw.lower() in _YES + _NO:
+                    want = "yes" if (raw.lower() in _YES) != (c["trips_when"] in _NO) else "no"
+                else:
+                    want = raw
+                assert shown == want, (c["label"], raw, shown)
+    assert reads("bool", "false", "Worker without a hi-vis vest", "false", True) == "yes"
+    assert reads("bool", "false", "Worker without a hi-vis vest", "No.", True) == "yes", "odd wording that tripped"
+    assert reads("bool", "", "Worker without a hi-vis vest", "false", True) == "yes", "rule cleared after the run"
+    assert reads("bool", "false", "", "false", True) == "no", "with no short name the question is shown, and its answer stands"
+    assert reads("bool", "true", "Trip hazard on the floor", "maybe") == "maybe"
+    assert reads("count", ">3", "Boxes visible", "6", True) == "6"
 
     # count — models pad numbers with words
     assert trips("count", ">3", "6")

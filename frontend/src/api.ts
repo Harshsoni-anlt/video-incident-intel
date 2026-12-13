@@ -53,6 +53,7 @@ export type Observation = {
   check_id: number;
   ts_s: number;
   value: string;
+  reads: string; // the answer as it reads beside the label: yes/no for a yes/no check, else value
   value_num: number | null;
   tripped: number;
   confidence: number | null;

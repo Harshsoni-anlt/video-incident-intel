@@ -334,8 +334,52 @@ def vision_requests_counted() -> None:
     print("ok — the vision-request count matches the requests made, on Gemini and on Ollama")
 
 
+def yes_no_reads_against_label() -> None:
+    """Review's frame detail shows a yes/no answer beside the check's short name, so it must read against
+    that name: a missing vest beside "Worker without a hi-vis vest" reads "yes", not the raw "false"."""
+    from backend import analysis, db
+
+    with TestClient(app) as c:
+        vid = db.execute("INSERT INTO videos (filename, stored_path) VALUES ('t.mp4', 't.mp4')")
+        rid = db.execute("INSERT INTO runs (video_id, profile, status) VALUES (?, 'Safety compliance', 'done')", (vid,))
+        fid = db.execute("INSERT INTO frames (video_id, run_id, ts_s) VALUES (?, ?, 0)", (vid, rid))
+        answers = {"Worker without a hi-vis vest": "false", "Person near a moving forklift": "true",
+                   "Trip hazard on the floor": "false", "Walkway or fire exit blocked": "n/a"}
+        for label, raw in answers.items():
+            chk = db.one("SELECT id, kind, trips_when FROM checks WHERE label=? AND builtin=1", (label,))
+            db.execute("INSERT INTO observations (video_id, run_id, frame_id, check_id, ts_s, value, tripped) "
+                       "VALUES (?, ?, ?, ?, 0, ?, ?)",
+                       (vid, rid, fid, chk["id"], raw, int(analysis.trips(chk["kind"], chk["trips_when"], raw))))
+        # Odd wording on a check that trips on "false" still files it, and must still read "yes".
+        odd = db.execute("INSERT INTO frames (video_id, run_id, ts_s) VALUES (?, ?, 1)", (vid, rid))
+        vest = db.one("SELECT id, kind, trips_when FROM checks WHERE label=? AND builtin=1",
+                      ("Worker without a hi-vis vest",))
+        db.execute("INSERT INTO observations (video_id, run_id, frame_id, check_id, ts_s, value, tripped) "
+                   "VALUES (?, ?, ?, ?, 1, 'No.', ?)",
+                   (vid, rid, odd, vest["id"], int(analysis.trips(vest["kind"], vest["trips_when"], "No."))))
+
+        def shown() -> list[dict]:
+            return [{o["label"]: (o["reads"], o["tripped"]) for o in f["observations"]}
+                    for f in c.get(f"/api/videos/{vid}/timeline").json()["frames"]]
+
+        first, second = shown()
+        assert first == {"Worker without a hi-vis vest": ("yes", 1), "Person near a moving forklift": ("yes", 1),
+                         "Trip hazard on the floor": ("no", 0), "Walkway or fire exit blocked": ("n/a", 0)}, first
+        assert second == {"Worker without a hi-vis vest": ("yes", 1)}, second
+        # A rule edited after the run does not turn a row that tripped into "no".
+        db.execute("UPDATE checks SET trips_when='' WHERE id=?", (vest["id"],))
+        try:
+            first, second = shown()
+            assert first["Worker without a hi-vis vest"] == ("yes", 1) and second == {"Worker without a hi-vis vest": ("yes", 1)}
+        finally:
+            db.execute("UPDATE checks SET trips_when=? WHERE id=?", (vest["trips_when"], vest["id"]))
+        db.execute("DELETE FROM videos WHERE id=?", (vid,))
+    print("ok — yes/no answers read against the label shown beside them")
+
+
 if __name__ == "__main__":
     main()
     demo_seeds_once()
     keys_go_only_to_gemini()
     vision_requests_counted()
+    yes_no_reads_against_label()
