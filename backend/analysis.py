@@ -230,12 +230,12 @@ async def run_analysis(video_id: int, run_id: int, profile: str, mode: str = "fi
                     obs_rows.append((
                         video_id, run_id, frame_ids[i], chk["id"], frames[i].ts_s,
                         val, to_number(val),
-                        int(trips(chk["kind"], chk["trips_when"], val)), conf, None,
+                        int(trips(chk["kind"], chk["trips_when"], val)), chk["trips_when"], conf, None,
                     ))
 
         db.executemany(
             "INSERT INTO observations (video_id, run_id, frame_id, check_id, ts_s, value, "
-            "value_num, tripped, confidence, note) VALUES (?,?,?,?,?,?,?,?,?,?)", obs_rows,
+            "value_num, tripped, trips_when, confidence, note) VALUES (?,?,?,?,?,?,?,?,?,?,?)", obs_rows,
         )
         for i, text in descriptions.items():
             db.execute("UPDATE frames SET description=? WHERE id=?", (text, frame_ids[i]))

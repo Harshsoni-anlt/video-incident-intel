@@ -363,12 +363,15 @@ def timeline(video_id: int) -> dict:
         "WHERE video_id=? ORDER BY ts_s", (video_id,)
     )
     obs = db.query("""
-        SELECT o.*, c.question, c.label, c.kind, c.severity, c.trips_when
+        SELECT o.*, c.question, c.label, c.kind, c.severity,
+               COALESCE(o.trips_when, c.trips_when) AS rule
         FROM observations o JOIN checks c ON c.id = o.check_id
         WHERE o.video_id=? ORDER BY o.ts_s
     """, (video_id,))
     by_frame: dict[int, list[dict]] = {}
     for o in obs:
+        # The rule the run used; rows from before it was stored use the check's current rule.
+        o["trips_when"] = o.pop("rule")
         o["reads"] = analysis.reads(o["kind"], o["trips_when"], o["label"], o["value"], bool(o["tripped"]))
         by_frame.setdefault(o["frame_id"], []).append(o)
     for f in frames:

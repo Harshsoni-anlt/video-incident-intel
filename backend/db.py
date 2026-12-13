@@ -95,6 +95,9 @@ CREATE TABLE IF NOT EXISTS observations (
   value      TEXT,      -- always the raw answer as text
   value_num  REAL,      -- parsed number, for kind=count
   tripped    INTEGER NOT NULL DEFAULT 0,
+  -- The check's trips_when when this row was made, so a later edit to the check
+  -- cannot turn this row's yes/no round. NULL in rows from before it was stored.
+  trips_when TEXT,
   confidence REAL,
   note       TEXT
 );
@@ -229,17 +232,23 @@ BUILTIN_PROFILES: dict[str, list[dict[str, Any]]] = {
 }
 
 
-def init(seed_builtins: bool = True) -> None:
-    conn().executescript(SCHEMA)
-    # Databases made before frames_per_request existed: add it. Their runs keep
-    # NULL; they were counted per FRAMES_PER_CALL batch, and the dashboard's
-    # baseline uses the current FRAMES_PER_CALL for them.
-    if not any(c["name"] == "frames_per_request" for c in query("PRAGMA table_info(runs)")):
+def _add_column(table: str, column: str, decl: str) -> None:
+    """Add a column that databases made by an older version lack. Their rows keep NULL."""
+    if not any(c["name"] == column for c in query(f"PRAGMA table_info({table})")):
         try:
-            conn().execute("ALTER TABLE runs ADD COLUMN frames_per_request INTEGER")
+            conn().execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
         except sqlite3.OperationalError as e:   # another worker added it, or read-only
             if "duplicate column" not in str(e) and "readonly" not in str(e):
                 raise
+
+
+def init(seed_builtins: bool = True) -> None:
+    conn().executescript(SCHEMA)
+    # Runs from before frames_per_request were counted per FRAMES_PER_CALL batch,
+    # and the dashboard's baseline uses the current FRAMES_PER_CALL for them.
+    _add_column("runs", "frames_per_request", "INTEGER")
+    # Observations from before trips_when was stored read with the check's current rule.
+    _add_column("observations", "trips_when", "TEXT")
     conn().commit()
     if seed_builtins and not one("SELECT 1 AS x FROM checks LIMIT 1"):
         rows = [
