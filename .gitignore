@@ -22,6 +22,7 @@ data/.demo-seeded
 *.mkv
 *.webm
 !data/sample/README.md
+!docs/demo.mp4
 
 # Node
 node_modules/

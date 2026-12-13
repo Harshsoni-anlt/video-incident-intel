@@ -2,6 +2,12 @@
 
 **Ask a video your own questions in plain language and get timestamped answers, each with the frame it came from. Runs on a laptop with a Gemini API key.**
 
+![Walkthrough: the landing page, the check answers for one cited frame, then writing a check](docs/demo.gif)
+
+*Recorded on 13 Dec 2026 from the current app: one analysis run on a synthetic sample clip, the near-miss
+clip that `scripts/fetch_sample.py` fetches. The frame detail is cropped from the Review page, which also
+shows counts from this one run. Also as [MP4](docs/demo.mp4).*
+
 You write the checks. A check is a question plus the kind of answer it expects:
 yes/no, a count, one of a list, or free text. *Is the fire exit blocked? How
 many pallets are on the floor? Is anyone working without a hi-vis vest?* The four
