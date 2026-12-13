@@ -190,7 +190,7 @@ export default function Checks() {
             <div className="md:col-span-2">
               <Field
                 label="Short name"
-                hint="How this reads on an incident and in the charts. A question mark looks wrong on a finding — write it as a statement. Optional; the question is used if you leave it blank."
+                hint="Name what gets flagged, as a statement: this is how it reads on an incident and in the charts, and yes/no answers are shown against it. Optional; the question is used if you leave it blank."
               >
                 <input
                   value={editing.label ?? ""}
