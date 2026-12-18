@@ -129,7 +129,7 @@ def _fold(group: list[dict]) -> dict:
 def cosine_top_k(query: np.ndarray, matrix: np.ndarray, k: int) -> list[int]:
     """Indices of the k closest rows.
 
-    ponytail: a plain numpy scan. A few hundred frames per video makes a vector
+    Shortcut: a plain numpy scan. A few hundred frames per video makes a vector
     database pure overhead; revisit past ~100k frames.
     """
     if matrix.size == 0:

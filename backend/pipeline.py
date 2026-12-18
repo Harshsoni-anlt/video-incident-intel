@@ -106,7 +106,7 @@ def extract(
 
         # Bounded min-heap of the most-motion frames seen so far, so memory
         # stays flat no matter how long the video is.
-        # ponytail: ranks purely by motion, so a very busy 10 minutes can crowd
+        # Shortcut: ranks purely by motion, so a very busy 10 minutes can crowd
         # out a quiet 9 hours. Stratify per time-bucket if coverage matters.
         heap: list[tuple[float, int, Frame]] = []
         seq = 0
